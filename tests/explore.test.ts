@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { airports, availableOffers, limits, matchCities, matches, query, readSearch, searchError } from "../app/travel";
-import { cities, quote } from "../lib/catalog";
+import { airports, availableOffers, collections, limits, matchCities, matches, offerSearch, query, readSearch, searchError } from "../app/travel";
+import { cities, products, quote } from "../lib/catalog";
 
 const day = "2030-04-01";
 const initial = readSearch("", day);
@@ -33,12 +33,24 @@ it("keeps deep links within service limits and picks a distinct origin", () => {
   expect(readSearch("kind=hotel&filter=Nonstop&sort=time", day)).toMatchObject({ filter: "", sort: "price" });
 });
 
+it("covers every destination with valid schedules, collections and priced offers", () => {
+  expect(new Set(Object.values(collections).flat())).toEqual(new Set(cities));
+  expect(new Set(availableOffers.map(o => o.city))).toEqual(new Set(cities));
+  for (const item of products) {
+    expect(item.time).toMatch(/^([01]\d|2[0-3]):[0-5]\d$/);
+    expect(item.price).toBeGreaterThan(0);
+    if (item.city) expect(cities).toContain(item.city);
+  }
+});
+
 it.each(availableOffers)("opens $heading with matching inventory and preserves review totals", offer => {
-  const search = { ...initial, kind: offer.kind, city: offer.city, filter: offer.filter, sort: "rating", people: 2 };
+  const search = offerSearch({ ...initial, people: 2 }, offer);
+  expect(search.from).not.toBe(search.city);
   const restored = readSearch(query(search), day);
   expect(restored).toEqual(search);
   const list = matches(restored);
   expect(list.length).toBeGreaterThan(0);
+  expect(offer.price).toBe(Math.min(...list.map(p => p.price)));
   for (const item of list) {
     expect(item.kind).toBe(offer.kind);
     expect(item.city || offer.city).toBe(offer.city);

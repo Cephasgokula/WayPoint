@@ -7,11 +7,11 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Compass, CreditCard, FlaskConical, Heart,
   Luggage, Sparkles, UserRound } from "lucide-react";
-import { products } from "../lib/catalog";
+import { cities, products, serves } from "../lib/catalog";
 import { Account, History, Reservation } from "./account";
 import { City } from "./city";
 import { Checkout, Results, SearchBox, Services } from "./booking";
-import { availableOffers, photos, query, readSearch, type Search, useTravel } from "./travel";
+import { airports, availableOffers, collections, money, offerSearch, photos, query, readSearch, type Search, useTravel } from "./travel";
 
 const sections = [
   { id: "explore", label: "Explore", icon: Compass },
@@ -19,7 +19,6 @@ const sections = [
   { id: "saved", label: "Saved", icon: Heart },
   { id: "payments", label: "Payments", icon: CreditCard },
 ];
-const places = Object.keys(photos);
 const Assistant = dynamic(() => import("./assistant").then(m => m.Assistant));
 
 function Header({ active, name, staff, user }: { active: string; name: string } & AccountProps) {
@@ -67,41 +66,56 @@ function subscribeSaved(onChange: () => void) {
   return () => window.removeEventListener("storage", onChange);
 }
 
+function Arrows({ label, count, start, move }: { label: string; count: number; start: number; move: (index: number) => void }) {
+  return <div className="arrows">
+    <button aria-label={"Previous " + label} onClick={() => move((start + count - 3) % count)}><ChevronLeft/></button>
+    <button aria-label={"Next " + label} onClick={() => move((start + 3) % count)}><ChevronRight/></button>
+  </div>;
+}
+
 function Discover({ search, savedOnly, user }: { user?: string; search: Search; savedOnly: boolean }) {
   const [start, setStart] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [theme, setTheme] = useState("Popular");
+  const places = collections[theme];
   const key = "waypoint.saved" + (user ? "." + user : "");
   const stored = useSyncExternalStore(subscribeSaved, () => localStorage.getItem(key) || "", () => "");
-  const saved = places.filter(city => stored.split(",").includes(city));
+  const saved = cities.filter(city => stored.split(",").includes(city));
   function toggle(city: string) {
     const next = saved.includes(city) ? saved.filter(c => c !== city) : [...saved, city];
     localStorage.setItem(key, next.join(","));
     window.dispatchEvent(new Event("storage"));
   }
   const list = savedOnly ? saved : Array.from({ length: 3 }, (_, i) => places[(i + start) % places.length]);
-  const offers = savedOnly ? [] : availableOffers;
+  const offers = savedOnly ? [] : availableOffers.slice(offset, offset + 3);
   return <section className="container discover">
     {offers.length > 0 && <>
-      <h2>Travel offers</h2>
-      <div className="offers">{offers.map(({ heading, city, kind, note, filter }) =>
-        <a href={"#search?" + query({ ...search, city, kind, filter })} key={heading} className="offer">
-          <div><h3>{heading}</h3><span>{note}</span></div><ArrowUpRight/>
+      <div className="sectionTitle">
+        <h2>Travel offers</h2>
+        {availableOffers.length > 3 && <Arrows label="offers" count={availableOffers.length} start={offset} move={setOffset}/>}
+      </div>
+      <div className="offers" aria-live="polite">{offers.map(({ heading, city, kind, note, filter, price }) =>
+        <a href={"#search?" + query(offerSearch(search, { city, kind, filter }))} key={heading} className="offer">
+          <div><h3>{heading}</h3><span>{note} · From {money(price)}</span></div><ArrowUpRight/>
         </a>)}</div>
     </>}
     <div className="sectionTitle">
-      <h2>{savedOnly ? "Saved destinations" : "Popular destinations"}</h2>
-      {!savedOnly && <div className="arrows">
-        <button aria-label="Previous destinations" onClick={() => setStart((start + places.length - 3) % places.length)}><ChevronLeft/></button>
-        <button aria-label="Next destinations" onClick={() => setStart((start + 3) % places.length)}><ChevronRight/></button>
-      </div>}
+      <h2>{savedOnly ? "Saved destinations" : "Explore destinations"}</h2>
+      {!savedOnly && <Arrows label="destinations" count={places.length} start={start} move={setStart}/>}
     </div>
+    {!savedOnly && <div className="filters chips themes" role="group" aria-label="Destination collections">
+      {Object.keys(collections).map(name => <button key={name} aria-pressed={theme === name}
+        onClick={() => { setTheme(name); setStart(0); }}>{name}</button>)}
+    </div>}
     {!list.length && <div className="panel empty">
       <Heart/><h3>Save your favourite places</h3><p>Tap the heart on any destination to keep it here.</p>
       <a className="cta" href="#explore">Explore destinations</a>
     </div>}
-    <div key={start} className="destinations" aria-live="polite">
+    <div key={theme + start} className="destinations" aria-live="polite">
       {list.map(city => <article key={city} className="destination">
         <a href={"#explore?city=" + city}>
-          <Image src={"/travel/" + photos[city] + ".jpg"} alt="" fill sizes="(max-width: 760px) 75vw, (max-width: 1350px) 30vw, 400px"/>
+          {photos[city] ? <Image src={"/travel/" + photos[city] + ".jpg"} alt="" fill sizes="(max-width: 760px) 75vw, (max-width: 1350px) 30vw, 400px"/> :
+            <span className="airportCode">{airports[city]}</span>}
           <h3>{city}</h3><ArrowRight/>
         </a>
         <button aria-label={(saved.includes(city) ? "Unsave " : "Save ") + city} aria-pressed={saved.includes(city)}
@@ -129,7 +143,7 @@ export default function Portal({ day, user, staff, provider }: { day: string } &
   // Refining the list should leave focus and scroll on the active control.
   const pageKey = view === "search" ? query({ ...search, filter: "", sort: "" }) : hash;
   const product = view === "checkout" ? products.find(p => p.id === id && p.kind === search.kind &&
-    (!p.city || p.city === search.city)) : undefined;
+    serves(p, search.city)) : undefined;
   const trip = view === "trips" || view === "payments" ? data?.trips.find(t => t.id === id) : undefined;
   const active = ["trips", "payments", "saved", "profile"].includes(view) ? view : "explore";
   const page = product ? "Checkout" : view === "search" || view === "plan" ? "Search" : view === "profile" ? "Profile" :
@@ -164,10 +178,10 @@ export default function Portal({ day, user, staff, provider }: { day: string } &
       <Hero search={search} chosen={new URLSearchParams(params).has("city")}/>
       <Discover user={user} search={search} savedOnly={false}/>
     </>;
-    if (!data) return <div className="container page">Loading your account…</div>;
+    if (!data) return error ? null : <div className="container page" role="status">Loading your account…</div>;
     if (view === "checkout") return product ?
       <Checkout simulator={!user} item={product} search={search} profile={data.profile} reload={load} ask={ask}/> :
-      <div className="container page">Offer not available</div>;
+      <div className="container page panel empty"><h2>Offer not available</h2><a className="cta" href={"#search?" + query(search)}>See available options</a></div>;
     if (view === "profile") return <Account profile={data.profile} reload={load}/>;
     if (trip) return <Reservation download={!!user} trip={trip} payments={view === "payments"} ask={ask}/>;
     return <History trips={data.trips} payments={view === "payments"}/>;

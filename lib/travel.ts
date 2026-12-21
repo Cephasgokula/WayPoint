@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cities, products, quote, today, type Product, type Profile, type Trip } from "./catalog";
+import { cities, products, quote, serves, today, type Product, type Profile, type Trip } from "./catalog";
 import { transaction, type DB } from "./db";
 
 const customer = "C1001";
@@ -74,10 +74,11 @@ export function seedTravel(db: DB) {
     for (let i = 0; i < 44; i++) {
       const owner = i < 2 ? 0 : 1 + i % 9;
       const item = products[(i * 43) % products.length];
+      const city = item.city || cities[1 + i % (cities.length - 1)];
       const date = i < 2 ? "2025-01-12" : "2030-06-08";
       const record = detailsFor(item, {
         action: "book", productId: item.id, requestId: "", traveller: names[owner], people: 1,
-        city: item.city || cities[1 + i % 14], from: "Delhi", date,
+        city, from: item.kind === "hotel" ? "" : item.kind === "cab" ? city + " airport" : city === "Delhi" ? "Mumbai" : "Delhi", date,
         end: i < 2 ? "2025-01-16" : "2030-06-12", deluxe: false, payment: "charged",
       });
       if (i === 0) record.booking.status = "completed";
@@ -159,9 +160,9 @@ export function applyAction(db: DB, input: Action) {
 
 export function checkoutDetails(input: Checkout) {
   const item = products.find(p => p.id === input.productId);
-  if (!item || input.date < today() || (item.kind !== "flight" && input.people > 4)) return;
-  if (item.kind === "hotel" && (input.city !== item.city || input.end <= input.date)) return;
+  if (!item || !serves(item, input.city) || input.date < today() || (item.kind !== "flight" && input.people > 4)) return;
+  if (item.kind === "hotel" && input.end <= input.date) return;
   if (item.kind === "flight" && (!cities.includes(input.from) || input.city === input.from)) return;
-  if (item.kind === "cab" && !input.from) return;
+  if (item.kind === "cab" && input.from !== input.city + " airport") return;
   return detailsFor(item, input);
 }

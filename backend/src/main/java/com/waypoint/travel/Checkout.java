@@ -25,7 +25,8 @@ record Checkout(@NotBlank @Size(max = 12) String productId, @NotNull UUID reques
         boolean flight = product.kind().equals("flight");
         if (date.isBefore(today) || !cities.contains(city) || (!flight && people > 4)
                 || (flight && (from.equals(city) || !cities.contains(from)))
-                || (hotel && (!city.equals(product.city()) || end == null || !end.isAfter(date)))
+                || (!product.city().isEmpty() && !city.equals(product.city()))
+                || (hotel && (end == null || !end.isAfter(date)))
                 || (product.kind().equals("cab") && !from.equals(city + " airport"))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }

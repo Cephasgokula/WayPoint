@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Pool } from "pg";
 import { importDemo, migrate, generate, staff } from "./store";
+import { products } from "../lib/catalog";
 import { scenarios } from "../lib/scenarios";
 import { openDB } from "../lib/db";
 import { seedTravel } from "../lib/travel";
@@ -285,6 +286,9 @@ async function check() {
     }
     await migrate();
     await migrate();
+    const inventory = await pool().query("SELECT details FROM inventory ORDER BY id");
+    assert.deepEqual(inventory.rows.map(r => r.details), products.toSorted((a, b) => a.id.localeCompare(b.id)));
+    assert.equal((await pool().query('SELECT id FROM "user"')).rowCount, 0);
     await generate();
     await generate();
     assert.equal((await pool().query('SELECT id FROM "user"')).rowCount, 1000);

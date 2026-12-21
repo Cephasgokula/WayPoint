@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { cities, products, type Product, type TravelData } from "../lib/catalog";
+import { cities, products, serves, type Product, type TravelData } from "../lib/catalog";
 
 export const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 export const plusDays = (date: string, days: number) =>
@@ -23,25 +23,46 @@ export const airports: Record<string, string> = {
   Mumbai: "BOM", Delhi: "DEL", Bengaluru: "BLR", Goa: "GOI", Kochi: "COK",
   Chennai: "MAA", Pune: "PNQ", Jaipur: "JAI", Udaipur: "UDR", Manali: "KUU", Agra: "AGR",
   Hyderabad: "HYD", Kolkata: "CCU", Srinagar: "SXR", Varanasi: "VNS",
+  Ahmedabad: "AMD", Amritsar: "ATQ", Bhopal: "BHO", Coimbatore: "CJB", Guwahati: "GAU",
+  Indore: "IDR", Jodhpur: "JDH", Lucknow: "LKO", Madurai: "IXM", Nagpur: "NAG",
+  Patna: "PAT", Raipur: "RPR", Ranchi: "IXR", Surat: "STV", Visakhapatnam: "VTZ",
 };
 
 export function matchCities(text: string) {
   const term = text.trim().toLowerCase();
+  const exact = cities.find(city => city.toLowerCase() === term || airports[city].toLowerCase() === term);
+  if (exact) return [exact];
   return cities.filter(city => city.toLowerCase().includes(term) || airports[city].toLowerCase().includes(term));
 }
 
 export function matches({ kind, city, filter }: Pick<Search, "kind" | "city" | "filter">) {
-  return products.filter(p => p.kind === kind && (!p.city || p.city === city) &&
+  return products.filter(p => p.kind === kind && serves(p, city) &&
     (!filter || filter === p.name || p.features.includes(filter)));
 }
 
-const offers = [
-  { heading: "Stay in Jaipur", city: "Jaipur", kind: "hotel", filter: "Breakfast", note: "Breakfast included" },
-  { heading: "Fly to Goa", city: "Goa", kind: "flight", filter: "Nonstop", note: "Nonstop flights" },
-  { heading: "Kochi airport rides", city: "Kochi", kind: "cab", filter: "City sedan", note: "Private city sedan" },
+const promotions = [
+  { kind: "hotel", filter: "Breakfast", note: "Breakfast included" },
+  { kind: "flight", filter: "Nonstop", note: "Nonstop flights" },
+  { kind: "cab", filter: "City sedan", note: "Private city sedan" },
+  { kind: "hotel", filter: "Spa", note: "Spa stays" },
+  { kind: "flight", filter: "Meal included", note: "Meal included" },
+  { kind: "cab", filter: "Electric sedan", note: "Electric sedan" },
 ] as const;
 
-export const availableOffers = offers.filter(o => cities.includes(o.city) && filters[o.kind].includes(o.filter) && matches(o).length);
+const featured = ["Jaipur", "Goa", "Kochi"];
+export const availableOffers = [...featured, ...cities.filter(c => !featured.includes(c))].flatMap((city, i) => {
+  const offer = { city, ...promotions[i % promotions.length] };
+  const { kind, filter } = offer;
+  const items = matches(offer);
+  if (!filters[kind].includes(filter) || !items.length) return [];
+  const heading = kind === "hotel" ? "Stay in " + city : kind === "flight" ? "Fly to " + city : city + " airport rides";
+  return [{ ...offer, heading, price: Math.min(...items.map(item => item.price)) }];
+});
+
+export function offerSearch(search: Search, { city, kind, filter }: Pick<Search, "city" | "kind" | "filter">): Search {
+  const from = city !== search.from ? search.from : city === "Mumbai" ? "Delhi" : "Mumbai";
+  return { ...search, from, city, kind, filter, people: Math.min(search.people, limits[kind]), sort: "price" };
+}
 
 export const query = (value: Search) => new URLSearchParams({ ...value, people: String(value.people) }).toString();
 
@@ -79,6 +100,15 @@ export function searchError(s: Search, day: string) {
 
 export const photos: Record<string, string> = { Goa: "goa", Jaipur: "jaipur", Srinagar: "srinagar", Kochi: "kerala",
   Agra: "agra", Manali: "manali", Mumbai: "mumbai", Delhi: "delhi", Bengaluru: "bengaluru" };
+
+export const collections: Record<string, string[]> = {
+  Popular: Object.keys(photos),
+  Heritage: ["Jaipur", "Agra", "Jodhpur", "Udaipur", "Madurai", "Amritsar"],
+  Waterfront: ["Goa", "Kochi", "Visakhapatnam", "Chennai", "Varanasi", "Patna"],
+  Nature: ["Manali", "Srinagar", "Guwahati", "Ranchi", "Bhopal", "Coimbatore"],
+  Food: ["Hyderabad", "Lucknow", "Indore", "Kolkata", "Ahmedabad", "Surat"],
+  "City breaks": ["Mumbai", "Delhi", "Bengaluru", "Pune", "Nagpur", "Raipur"],
+};
 
 export async function postTravel(body: object, admin = false) {
   const response = await fetch("/api/travel" + (admin ? "?admin=1" : ""), {

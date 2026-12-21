@@ -1,6 +1,6 @@
 # WayPoint project requirements
 
-**21 December 2026 · Phase E.6 verified locally · hosted checks pending**
+**21 December 2026 · Phases E.6 and E.7 implemented · temporary staging verified**
 
 WayPoint lets travellers find and book flights, hotels and airport transfers, track payments and get help from an assistant or a person. The current migration separates the Next.js frontend from the Java backend while preserving account isolation and the offline simulator.
 
@@ -17,8 +17,8 @@ The plan groups 113 tasks into 9 completed demo tasks, 77 pilot tasks and 27 lat
 | [Local demo](#local-demo) | A–D · implemented | Existing fixtures, runnable workflows and regression tests |
 | [Multi-user foundation](#phase-e--accounts-and-data) | E · implemented | Two customers and a staff member complete the isolation test |
 | [Explore and shared controls](#phase-e5--explore-and-shared-controls) | E.5 · implemented | Mobile and desktop walkthroughs pass with the existing inventory and measured loading budgets |
-| [Java backend migration](#phase-e6--java-backend-migration) | E.6 · in progress | Existing customer and support workflows pass against a separate Java service |
-| [Catalogue and discovery](#phase-e7--catalogue-and-discovery) | E.7 · planned | Populated, searchable inventory and verified offers across devices |
+| [Java backend migration](#phase-e6--java-backend-migration) | E.6 · verified | Existing customer and support workflows pass against a separate Java service |
+| [Catalogue and discovery](#phase-e7--catalogue-and-discovery) | E.7 · implemented | Populated, searchable inventory and verified offers across devices |
 | [Booking and payments](#phase-f--booking-engine) | F–G · pilot | Concurrent checkout and sandbox reconciliation pass |
 | [Service and support](#phase-h--background-work-and-live-updates) | H–J · pilot | Reliable delivery, assisted changes and staff workflows pass |
 | [Pilot release](#phase-k--operations-and-release-engineering) | K–L · pilot | Staging load, recovery and release gates pass |
@@ -87,7 +87,7 @@ Use [Klook’s discovery layout](https://www.klook.com/) as the reference for ca
 
 - [x] **UX01** Define shared deep teal, navy, white, mint and yellow styles in [travel.css](app/travel.css). Apply them to buttons, form fields, focus indicators and status labels. Check text contrast, keyboard focus and reduced motion. Keep controls opaque over photos.
 - [x] **UX02** Rework [Explore](app/portal.tsx) around a single scenic banner, city search and three service shortcuts. Follow with relevant offers and destination cards. Keep My trips, Saved, Payments and Help reachable on phones. Selecting a city opens the service choices with that city filled in.
-- [x] **UX03** Reuse [SearchBox](app/booking.tsx) for service-specific fields. Match all 15 cities by name or airport code. Support keyboard selection, cancellation and empty results. Preserve compatible inputs on service changes and explain party limits. Test invalid dates and matching flight endpoints.
+- [x] **UX03** Reuse [SearchBox](app/booking.tsx) for service-specific fields. Match all 30 cities by name or airport code. Support keyboard selection, cancellation and empty results. Preserve compatible inputs on service changes and explain party limits. Test invalid dates and matching flight endpoints.
 - [x] **UX04** Connect offers to the correct service, city and available filters. Hide unsupported promotions and omit the row when empty. Show rating counts and cancellation terms only when sourced. Keep saving a destination separate from opening it. Verify account isolation and Back navigation.
 - [x] **UX05** Carry the new controls through results, booking review, trips and support. Show the INR total and its basis before confirmation. Preserve simulation labels and error recovery. Verify that help opens with the selected trip and that checkout retries still deduplicate.
 - [x] **UX06** Test both entry paths at 320, 390, 768, 1024 and 1440 px, including keyboard, touch, 200% zoom and images blocked. Resize the hero and destination thumbnails. Measure five cold loads against the guide’s 600 KiB mobile and 850 KiB desktop Explore targets. Record the baseline, changes and remaining gaps for Phase L.
@@ -98,7 +98,7 @@ Use [Klook’s discovery layout](https://www.klook.com/) as the reference for ca
 
 **Builds on E and E.5.** Keep the working portal and simulator available during the move. Enable the new API in account mode one operation at a time. Use the [current travel API](app/api/travel/route.ts), [agent contracts](AGENT_REQUIREMENTS.md) and [isolation checks](scripts/check-phase-e.ts) as the compatibility baseline.
 
-See [local setup](README.md#run-with-the-java-backend) and [JVM01–JVM10 evidence](README.md#phase-e6-verification). The [CI workflow](.github/workflows/verify.yml) is ready for a hosted run. Private staging and live model quota checks remain open.
+See [local setup](README.md#run-with-the-java-backend) and [JVM01–JVM10 evidence](README.md#phase-e6-verification). The [hosted run](https://github.com/Cephasgokula/WayPoint/actions/runs/50745056439) used a temporary private Compose network on a GitHub runner. Live model checks ran separately. Continuous hosting remains a release decision.
 
 - [x] **JVM01** Build a standalone Java 25 LTS and Spring Boot 4.2 service with Maven, Spring MVC, validation and Actuator. Expose minimal health information and return usable errors without leaking private data.
 - [x] **JVM02** Connect PostgreSQL and Flyway. Preserve existing users, inventory, booking IDs, payments, chat records and migration history. Verify repeat startup against existing data.
@@ -108,15 +108,17 @@ See [local setup](README.md#run-with-the-java-backend) and [JVM01–JVM10 eviden
 - [x] **JVM06** Connect the Next.js frontend to the independently running backend. Retain same-origin browser requests, server-side credentials, no-store responses and a rollback switch. Test both modes, including an unavailable backend.
 - [x] **JVM07** Add optional Groq inference with GPT-OSS 20B for routine work and GPT-OSS 120B for complex requests. Validate structured output, keep verified facts authoritative and test quota exhaustion, malformed output and offline fallback.
 - [x] **JVM08** Integrate support, agent tools and SSE with the Java service. Preserve the five-second waiting update, 30-second handoff, ticket ownership, stream revocation, request deduplication and redaction. Keep staff and simulator controls isolated.
-- [ ] **JVM09** Publish an OpenAPI contract, containerize the API and run automated contract and PostgreSQL integration tests in CI. Include the Node regression suite and verify clean startup, migration and rollback.
-- [ ] **JVM10** Deploy a private staging build with fictional data. Measure memory, cold starts, API latency, streaming and model limits. Exercise authentication, checkout, chat and staff handoff before switching traffic or removing legacy handlers.
+- [x] **JVM09** Publish an OpenAPI contract, containerize the API and run automated contract and PostgreSQL integration tests in CI. Include the Node regression suite and verify clean startup, migration and rollback.
+- [x] **JVM10** Deploy a private staging build with fictional data. Measure memory, cold starts, API latency, streaming and model limits. Exercise authentication, checkout, chat and staff handoff before switching traffic or removing legacy handlers.
 
 **Exit test.** Start with a copy of the Phase E database. Book each service from the portal, retry a checkout, download a receipt and open the same trip in support. Repeat the E isolation test, restart the API, then roll back with the same data. Preserve all verified records and prevent duplicate effects.
 
 ## Phase E.7 — Catalogue and discovery
 
-- [ ] **CAT01** Expand the fictional catalogue with repeatable data and verified photo credits. Initial targets are 30 destinations, 500 scheduled departures, 150 hotels, 100 transfers, 20 valid offers, 50 support scenarios and 10 demo accounts. Keep demo identities out of hosted account mode.
-- [ ] **CAT02** Serve the same catalogue to Explore, search, review and support. Add relevant destination collections and property and vehicle details. Only promote bookable inventory. Repeat UX03–UX06 and check empty, loading and retry states before F adds live availability.
+See [catalogue and browser evidence](README.md#phase-e7-verification). Daily services repeat across dates. Inventory holds and live availability belong to Phase F.
+
+- [x] **CAT01** Expand the fictional catalogue with repeatable data and verified photo credits. Initial targets are 30 destinations, 500 scheduled departures, 150 hotels, 100 transfers, 20 valid offers, 50 support scenarios and 10 demo accounts. Keep demo identities out of hosted account mode.
+- [x] **CAT02** Serve the same catalogue to Explore, search, review and support. Add relevant destination collections and property and vehicle details. Only promote bookable inventory. Repeat UX03–UX06 and check empty, loading and retry states before F adds live availability.
 
 ## Phase F — Booking engine
 

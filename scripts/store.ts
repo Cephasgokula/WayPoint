@@ -20,7 +20,8 @@ export function migrate() {
       if (added.rowCount) await db.query(await readFile("migrations/" + file, "utf8"));
     }
     await db.query(`INSERT INTO inventory SELECT item->>'id',item FROM jsonb_array_elements($1) item
-      ON CONFLICT DO NOTHING`, [JSON.stringify(products)]);
+      ON CONFLICT(id) DO UPDATE SET details=excluded.details
+      WHERE inventory.details IS DISTINCT FROM excluded.details`, [JSON.stringify(products)]);
   });
 }
 

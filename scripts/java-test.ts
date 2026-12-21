@@ -80,6 +80,8 @@ export async function verifyJava(client: (path: string, body?: object) => Promis
   const post = (extra: object) => client("/api/travel", { ...checkout, requestId: randomUUID(), ...extra });
   assert.equal((await client("/api/travel", { ...checkout, people: 3 })).status, 409);
   assert.equal((await post({ from: "Goa" })).status, 400);
+  assert.equal((await post({ productId: "F041" })).status, 400);
+  assert.equal((await post({ productId: "C016", from: "Goa airport" })).status, 400);
   assert.equal((await post({ productId: "H007", end: "2040-05-01" })).status, 400);
   assert.equal((await post({ productId: "H007", end: "2040-05-04", deluxe: true })).status, 200);
   assert.equal((await post({ productId: "C001", from: "Goa airport" })).status, 200);

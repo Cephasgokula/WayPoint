@@ -84,7 +84,7 @@ function route(s: Search) {
   return s.kind === "hotel" ? "Stays in " + s.city : s.kind === "cab" ? s.city + " airport to city centre" : s.from + " to " + s.city;
 }
 function hotelPhoto(item: Product) {
-  return item.features.includes("Pool") ? "/travel/pool.jpg" : "/travel/suite.jpg";
+  return "/travel/" + (item.photo ?? (item.features.includes("Pool") ? "pool" : "suite")) + ".jpg";
 }
 
 function basis(item: Product, { people, date, end }: Search, deluxe = false) {
@@ -182,6 +182,7 @@ export function Checkout({ item, search, profile, ask, reload, simulator }: { si
       <div className="panel content">
         {hotel && <Image className="hotelCover" src={hotelPhoto(item)} width={720} height={360} sizes="(max-width: 760px) 92vw, 50vw" alt=""/>}
         <h2><Icon/>{item.name}</h2>
+        <p>{item.description}</p>
         <p>{route(search)} · {displayDate(date)} {hotel && "– " + displayDate(end)}</p>
         <p>{hotel ? "Check-in " : kind === "cab" ? "Pickup " : "Departure "}{item.time} IST · {item.duration} · {adults(people)}</p>
         <div className="features">{item.features.map(f => <span key={f}><Check/>{f}</span>)}</div>

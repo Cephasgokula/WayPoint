@@ -1,6 +1,8 @@
 export const cities = [
   "Delhi", "Mumbai", "Bengaluru", "Goa", "Jaipur", "Kochi", "Udaipur", "Manali",
   "Agra", "Hyderabad", "Chennai", "Pune", "Kolkata", "Srinagar", "Varanasi",
+  "Ahmedabad", "Amritsar", "Bhopal", "Coimbatore", "Guwahati", "Indore", "Jodhpur", "Lucknow",
+  "Madurai", "Nagpur", "Patna", "Raipur", "Ranchi", "Surat", "Visakhapatnam",
 ];
 
 export type Product = {
@@ -14,6 +16,7 @@ export type Product = {
   time: string;
   duration: string;
   rating: number;
+  photo?: string;
 };
 
 export type Profile = { name: string; email: string; phone: string; travellers: string[] };
@@ -40,20 +43,38 @@ function productId(prefix: string, index: number) {
   return prefix + String(index + 1).padStart(3, "0");
 }
 
-// Flights and transfers are recurring mock services available on each selected route.
+// Keep the original flexible services and IDs. New departures and rides recur daily at one destination.
+function destination(index: number, flexible: number) {
+  return index < flexible ? "" : cities[(index - flexible) % cities.length];
+}
+
+function time(minutes: number) {
+  return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+}
 const airlines = ["Skyline", "Air Indigo", "Vista Air", "Cloud Nine", "Saffron Air"];
-const flights: Product[] = Array.from({ length: 40 }, (_, i) => {
-  const airline = airlines[i % airlines.length];
+const flights: Product[] = Array.from({ length: 500 }, (_, i) => {
+  const airline = airlines[(i + Math.floor(i / 40)) % airlines.length];
   const number = airline.slice(0, 2).toUpperCase() + " " + (482 + i);
   const direct = i % 4 !== 3;
+  const city = destination(i, 40);
   return {
-    id: productId("F", i), kind: "flight", name: airline + " · " + number, city: "",
-    price: 2850 + (i * 853) % 4700, description: direct ? "Nonstop economy flight" : "One stop · Economy",
+    id: productId("F", i), kind: "flight", name: airline + " · " + number, city,
+    price: (city ? 2150 : 2850) + (i * 853) % 4700,
+    description: (direct ? "Nonstop economy flight" : "One stop · Economy") + (city ? " to " + city : ""),
     features: [direct ? "Nonstop" : "1 stop", "7 kg cabin bag", i % 2 ? "Meal included" : "15 kg checked bag"],
-    time: String(5 + Math.floor(i * 0.45)).padStart(2, "0") + (i % 2 ? ":45" : ":15"),
+    time: city ? time(300 + i * 35 % 1100) : time(315 + Math.floor(i * 0.45) * 60 + (i % 2) * 30),
     duration: (direct ? 1 + i % 2 : 4) + "h " + (10 + (i % 5) * 10) + "m", rating: (42 + i % 7) / 10,
   };
 });
+
+const properties = [
+  { name: "Fern House", photo: "room", price: 2190, rating: 4.1,
+    description: "Compact double rooms in the market district.", features: ["Free Wi-Fi", "Work desk", "Laundry"] },
+  { name: "Ochre Villas", photo: "villa", price: 4950, rating: 4.6,
+    description: "Garden villas with a private patio and two bedrooms.", features: ["Kitchen", "Breakfast", "Parking"] },
+  { name: "Meridian Retreat", photo: "resort", price: 7400, rating: 4.9,
+    description: "A hillside resort with a wellness centre and family suites.", features: ["Pool", "Spa", "Airport shuttle"] },
+];
 
 const hotels: Product[] = cities.flatMap((city, i) => [
   {
@@ -66,15 +87,36 @@ const hotels: Product[] = cities.flatMap((city, i) => [
     price: 6100 + (i * 350) % 2100, description: "Spacious suites with a rooftop restaurant and garden terrace.",
     features: ["Pool", "Spa", "Breakfast", "Free Wi-Fi"], time: "14:00", duration: "Per night", rating: 4.8,
   },
+  ...properties.map((property, j): Product => ({
+    ...property, kind: "hotel", city, id: productId("H", 60 + i * properties.length + j),
+    name: property.name + ", " + city, price: property.price + (i * 170) % 1300,
+    time: "14:00", duration: "Per night",
+  })),
 ]);
 
 const drivers = ["Arun", "Vijay", "Meera", "Asha", "Dev", "Kiran", "Aman", "Nila", "Rohit", "Neha", "Isha", "Priya", "Ali", "Sam", "Maya"];
-const cabs: Product[] = drivers.map((driver, i) => ({
-  id: productId("C", i), kind: "cab", city: "", name: ["City sedan", "Premium SUV", "Electric sedan"][i % 3],
-  description: "Private airport transfer with " + driver, price: [790, 1250, 990][i % 3] + (i % 5) * 20,
-  features: ["4 seats", "Air conditioning", "Meet & greet"],
-  time: String(6 + i).padStart(2, "0") + ":00", duration: (30 + (i % 6) * 5) + " min", rating: (45 + i % 6) / 10,
-}));
+const vehicles = [
+  { name: "City sedan", bags: 2, price: 790 },
+  { name: "Premium SUV", bags: 4, price: 1250 },
+  { name: "Electric sedan", bags: 2, price: 990 },
+];
+const cabs: Product[] = Array.from({ length: 100 }, (_, i) => {
+  const city = destination(i, drivers.length);
+  const vehicle = vehicles[(i + Math.floor(i / cities.length)) % vehicles.length];
+  const driver = drivers[(i + Math.floor(i / cities.length)) % drivers.length];
+  return {
+    id: productId("C", i), kind: "cab", city, name: vehicle.name,
+    description: "Private " + (city ? city + " " : "") + "airport transfer with " + driver,
+    price: vehicle.price + (i % 5) * 20,
+    features: ["4 seats", vehicle.bags + " bags", "Air conditioning", "Meet & greet"],
+    time: city ? time(300 + i * 25 % 1100) : time((6 + i) * 60),
+    duration: (30 + (i % 6) * 5) + " min", rating: (45 + i % 6) / 10,
+  };
+});
+
+export function serves(item: Product, city: string) {
+  return !item.city || item.city === city;
+}
 
 export const products = [...flights, ...hotels, ...cabs];
 

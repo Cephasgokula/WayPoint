@@ -89,7 +89,12 @@ body { margin: 0; color: #102d3c; background: #fff }
 .destination a,.offer { display: flex; justify-content: space-between; border-radius: 16px; padding: 20px 24px }
 .destination a { position: absolute; inset: 0; color: white; align-items: end; isolation: isolate }
 .destination a:before { background: linear-gradient(0deg,#061f30f5,#061f3080 35%,transparent 70%) }
-.destination h3 { font-size: 24px }
+.destination h3 { font-size: clamp(18px,2vw,24px); overflow-wrap: anywhere }
+.destination:has(.airportCode) { background: linear-gradient(125deg,#126d78,#102d3c) }
+.destination:nth-child(2):has(.airportCode) { background: linear-gradient(125deg,#9c533d,#402d48) }
+.destination:nth-child(3):has(.airportCode) { background: linear-gradient(125deg,#256451,#103344) }
+.airportCode { position: absolute; top: 10%; left: 7%; font-size: clamp(36px,5vw,74px); font-weight: 750; letter-spacing: -.05em; color: #ffffffbb }
+.themes.chips { gap: 8px; margin: 0 0 18px }
 .destination button { position: absolute; right: 12px; top: 12px }
 .portal .destination button:focus-visible { outline-color: white; box-shadow: 0 0 0 3px var(--ink) }
 .destination button:hover { color: var(--danger) }
