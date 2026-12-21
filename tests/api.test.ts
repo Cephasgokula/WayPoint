@@ -24,7 +24,7 @@ it("rejects an injected customer and streams the plan before tool events, then r
     const input = { action: "send", chatId: id, requestId: randomUUID(), message: "Flight BK1002" };
     expect((await post({ ...input, customerId: "C9001" })).status).toBe(400);
     const connect = () => GET(new Request(url + "?chat=" + id));
-    const response = connect();
+    const response = await connect();
     expect(response.headers.get("content-type")).toBe("text/event-stream");
     const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
     const next = async (): Promise<Snapshot> => JSON.parse((await reader.read()).value!.slice(6));
@@ -39,7 +39,7 @@ it("rejects an injected customer and streams the plan before tool events, then r
     expect(final.runs[0].outcome).toBe("answered");
     expect(final.messages[1].body).toContain("SK 482");
     await reader.cancel();
-    const reload = connect().body!.getReader();
+    const reload = (await connect()).body!.getReader();
     expect(JSON.parse(new TextDecoder().decode((await reload.read()).value).slice(6))).toEqual(final);
     await reload.cancel();
   } finally {

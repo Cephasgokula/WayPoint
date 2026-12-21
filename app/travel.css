@@ -1,13 +1,17 @@
 * { box-sizing: border-box }
-body { margin: 0; color: #10213c; background: #fff }
+body { margin: 0; color: #102d3c; background: #fff }
 .portal {
-  --blue: #155bee;
-  --ink: #10213c;
-  --muted: #637189;
-  --border: #dfe5ee;
-  --pale: #f4f7fc;
-  --shadow: 0 5px 20px #142f5a0a, 0 1px 4px #142f5a06;
-  font-size: 15px;
+  --teal: #00766c;
+  --link: #00635d;
+  --ink: #102d3c;
+  --muted: #526873;
+  --border: #d7e4e5;
+  --edge: #70818b;
+  --pale: #f3f8f9;
+  --mint: #e0f6f2;
+  --sun: #ffcf56;
+  --danger: #b42335;
+  color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums;
   line-height: 1.5;
   display: flex; flex-direction: column; min-height: 100dvh;
 }
@@ -15,117 +19,136 @@ body { margin: 0; color: #10213c; background: #fff }
 .portal :where(h1,h2,h3,p) { margin: 0 }
 .portal :where(button,select,input) { font: inherit; color: inherit }
 .portal :where(a,button,select) { cursor: pointer }
-.portal :where(button,a) { -webkit-tap-highlight-color: transparent; transition: color .16s, background-color .16s, box-shadow .16s }
+.portal :where(button,a) { -webkit-tap-highlight-color: transparent; transition: opacity .15s; scroll-margin-block: 72px }
 .portal a { color: inherit; text-decoration: none }
-.portal button { border: 0; background: transparent; padding: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px }
+.portal button { min-height: 44px; min-width: 44px; border: 0; background: transparent; padding: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px }
 .portal button:disabled { opacity: .55; cursor: default }
-.portal :focus-visible { outline: 3px solid #64a4ff; outline-offset: 3px }
-.portal .lucide { flex-shrink: 0; width: 19px; height: 19px; stroke-width: 1.9 }
-.portal h1 { font-size: clamp(28px,3.3vw,38px); letter-spacing: -.045em; line-height: 1.17; font-weight: 680 }
-.portal h2 { font-size: clamp(23px,2.1vw,30px); font-weight: 670; letter-spacing: -.04em; line-height: 1.25 }
+.portal :focus-visible { outline: 3px solid var(--link); outline-offset: 3px }
+.portal .lucide { flex-shrink: 0; width: 20px; height: 20px; stroke-width: 1.9 }
+.portal h1 { font-size: clamp(28px,3.3vw,36px); letter-spacing: -.045em; line-height: 1.17; font-weight: 680 }
+.portal h2 { font-size: clamp(22px,2.1vw,26px); font-weight: 670; letter-spacing: -.04em; line-height: 1.25 }
 .portal h3 { font-size: 18px; letter-spacing: -.03em; line-height: 1.35; font-weight: 640 }
 .portal small { color: var(--muted); font-size: 13px }
 .portal .container { width: min(88%,1240px); margin-inline: auto }
-.portal .panel { background: white; border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow) }
+.portal .panel { background: white; border: 1px solid var(--border); border-radius: 16px }
 .portal .topbar { background: white; position: relative; z-index: 2; border-bottom: 1px solid #e8ecf3 }
-.navrow, .navrow a, .navrow nav, .foot, .foot a, .sectionTitle, .bannerControls, .bannerControls span, .arrows, .searchBox .fields, .field b, .serviceTabs {
+.navrow, .navrow a, .navrow nav, .foot, .foot a, .sectionTitle, .arrows {
   display: flex; align-items: center;
 }
+.navrow a { min-height: 44px }
 .navrow { height: 76px; font-weight: 530 }
 .navrow .brand { font-size: 26px; gap: 7px; letter-spacing: -1.3px; font-weight: 735 }
 .navrow .brand svg { width: 35px; height: 35px; transform: rotate(4deg) }
 .navrow nav { margin-left: clamp(36px,6.3vw,96px); height: 100%; gap: clamp(18px,2.7vw,40px) }
-.navrow nav a { height: 100%; gap: 8px; color: #4e5d73; position: relative; letter-spacing: -.01em }
-.navrow nav a[aria-current],.navrow nav a:hover,.navrow .labLink:hover,.navrow .profileLink:hover,.foot a:hover { color: var(--blue) }
-.navrow nav a[aria-current]:after { position: absolute; content: ""; height: 3px; background: var(--blue); left: 0; right: 0; bottom: -1px; border-radius: 4px 4px 0 0 }
-.navrow .labLink { margin-left: auto; gap: 7px; color: #4e5d73; font-size: 14px }
+.navrow nav a { height: 100%; gap: 8px; color: var(--muted); position: relative; letter-spacing: -.01em }
+.navrow nav a[aria-current],.navrow nav a:hover,.navrow .labLink:hover,.navrow .profileLink:hover,.foot a:hover { color: var(--teal) }
+.navrow nav a[aria-current]:after { position: absolute; content: ""; height: 3px; background: var(--teal); left: 0; right: 0; bottom: -1px; border-radius: 4px 4px 0 0 }
+.navrow .labLink { margin-left: auto; gap: 7px; color: var(--muted); font-size: 14px }
 .navrow .labLink svg { width: 17px }
 .navrow .profileLink { gap: 10px; margin-left: 24px; padding-left: 24px; border-left: 1px solid var(--border); font-size: 14px }
 .profileLink strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 95px }
 .portrait { display: inline-block; height: 36px; width: 36px; border-radius: 50%; background: #dfe4ef url('/travel/avatar.jpg') center 38% / cover }
 .profileLink .lucide { width: 16px }
-.portal .hero {
-  position: relative; isolation: isolate; background-color: #165d7c; background-size: cover;
-  background-position: 50% 33%; height: clamp(340px,26.5vw,425px);
+/* Explore */
+.explore { padding-top: 24px; isolation: isolate }
+.hero {
+  position: relative; color: white;
+  padding: clamp(36px,4vw,60px) 5% 72px; border-radius: 20px;
 }
-.hero:before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(90deg,rgba(1,26,53,.68),rgba(7,43,69,.39) 43%,rgba(7,43,69,.03) 78%),
-    linear-gradient(0deg,#0625424d,#112e4e00 60%);
+.hero img,.destination img { object-fit: cover; border-radius: inherit; z-index: -2 }
+.hero img { object-position: center 43% }
+.hero:before,.destination a:before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1;
+  background: linear-gradient(95deg,#082739ef,#082739ab 52%,transparent 90%);
 }
-.heroText { display: flex; align-items: center; justify-content: space-between; height: calc(100% - 100px); padding-top: 8px; color: white }
-.heroText h1 { font-size: clamp(48px,5.05vw,77px); letter-spacing: -.053em; font-weight: 700; line-height: 1.1 }
-.heroText p { font-size: clamp(16px,1.4vw,21px); letter-spacing: -.012em; margin-top: 12px; color: #fbfdff }
-.bannerControls { gap: 8px; align-self: flex-end; margin-bottom: 34px }
-.bannerControls span { gap: 5px; font-size: 13px; margin-right: 7px; font-weight: 500; text-shadow: 0 1px 6px #082c43 }
-.bannerControls span .lucide { width: 16px }
-.bannerControls button,.arrows button,.destination button { width: 37px; height: 37px; border-radius: 50% }
-.bannerControls button { background: #12374d38; backdrop-filter: blur(10px); border: 1px solid #ffffffad }
-.bannerControls button:hover { background: #0c234672 }
-.floating { position: relative; margin-top: -100px }
-.portal .searchBox { border-radius: 21px; padding: 0 28px 28px; border-color: #e8ecf4; box-shadow: 0 12px 30px #0f244311,0 2px 6px #0f244309 }
-.serviceTabs { gap: 34px; height: 69px; border-bottom: 1px solid #e5eaf1; margin-bottom: 24px }
-.serviceTabs button { height: 100%; gap: 9px; font-size: 16px; font-weight: 570; letter-spacing: -.015em; color: #536178; position: relative }
-.serviceTabs button:hover, .serviceTabs button[aria-pressed=true] { color: var(--blue) }
-.serviceTabs button[aria-pressed=true]:after { content:""; position: absolute; left: 0; right: 0; height: 3px; background: var(--blue); bottom: -1px; border-radius: 2px }
-.serviceTabs .lucide { width: 21px; height: 21px }
-.serviceTabs button:first-child .lucide { transform: rotate(10deg) }
-.searchBox .fields { gap: 12px }
+.hero:after { content: ""; position: absolute; inset: 0; z-index: -3; border-radius: inherit; background: var(--ink) }
+.hero > b { text-transform: uppercase; color: var(--sun); font-size: 13px; letter-spacing: .16em }
+.hero h1 { text-wrap: balance; font-size: clamp(32px,4vw,56px); margin: 8px 0 24px }
+.picker {
+  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 20px;
+  max-width: 660px; background: white; color: var(--teal); border-radius: 16px;
+}
+.picker:focus-within { outline: 3px solid white; outline-offset: 3px }
+.portal .picker :focus-visible { outline-offset: 1px }
+.explore .shortcuts { position: relative; margin: -36px 4% 0; padding: 8px }
+.shortcuts p:focus-visible { outline: none }
+.shortcuts p { text-align: center; font-weight: 600; margin-top: 8px }
+.serviceTabs { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px }
+.serviceTabs button { height: 60px; font-weight: 600; border-radius: 12px }
+.serviceTabs button:hover,.serviceTabs button[aria-pressed=true] { background: var(--mint); color: var(--link) }
+.serviceTabs button[aria-pressed=true] { border: 1px solid var(--teal) }
+.serviceTabs .lucide { color: var(--teal); width: 24px; height: 24px }
+.discover,.sectionTitle { margin-top: 32px }
+.sectionTitle { justify-content: space-between; gap: 12px; margin-bottom: 16px }
+.arrows { gap: 8px }
+.arrows button,.destination button,.fields .swap { background: white; border-radius: 50%; width: 44px; height: 44px }
+.arrows button,.fields .swap { border: 1px solid var(--edge); color: var(--link) }
+.arrows button:hover,.fields .swap:hover,.portal .secondary:hover { background: var(--mint); color: var(--link) }
+.destinations,.offers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px }
+.destination { position: relative; border-radius: 16px; background: var(--ink); aspect-ratio: 1.65 }
+.destination a,.offer { display: flex; justify-content: space-between; border-radius: 16px; padding: 20px 24px }
+.destination a { position: absolute; inset: 0; color: white; align-items: end; isolation: isolate }
+.destination a:before { background: linear-gradient(0deg,#061f30f5,#061f3080 35%,transparent 70%) }
+.destination h3 { font-size: 24px }
+.destination button { position: absolute; right: 12px; top: 12px }
+.portal .destination button:focus-visible { outline-color: white; box-shadow: 0 0 0 3px var(--ink) }
+.destination button:hover { color: var(--danger) }
+.destination button[aria-pressed=true] svg { fill: var(--danger); stroke: var(--danger) }
+.offers { margin-top: 16px }
+.offer { background: var(--mint); align-items: center; gap: 8px }
+.offer:nth-child(2) { background: #fff3d6 }
+.offer:nth-child(3) { background: #e2f0f6 }
+.offer span { display: block; font-size: 14px; margin-top: 4px }
+.offer svg.lucide { width: 40px; height: 40px; padding: 10px; border-radius: 50%; background: white }
+.offer:hover h3,.destination a:hover h3 { text-decoration: underline; text-underline-offset: 4px }
+
+/* Search controls */
+.portal .searchBox { padding: 16px }
+.searchBox .fields { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)) auto; align-items: stretch; gap: 16px; margin-top: 16px; position: relative }
 .field {
-  flex: 1; min-width: 0; border: 1px solid #d9e0eb; border-radius: 12px; padding: 13px 15px;
-  display: grid; column-gap: 12px; grid-template-columns: 22px minmax(0,1fr); position: relative; cursor: pointer;
-  align-items: center; height: 78px;
+  min-width: 0; border: 1px solid var(--edge); border-radius: 12px; padding: 10px 12px;
+  display: grid; column-gap: 8px; grid-template-columns: auto minmax(0,1fr); align-items: center;
+  background: white; color: var(--muted); font-size: 14px;
 }
-.field:has(+ .swap) { padding-right: 23px }
-.field:has(+ .swap), .swap + .field { flex: 1.07 }
-.swap + .field { padding-left: 26px }
-.field:has(input) { flex: 1.01 }
-.field.static { cursor: default }
-.field:not(.static):hover,.field:focus-within { border-color: #80aafc; box-shadow: 0 0 0 2px #e6effe }
-.field > .lucide { grid-row: span 2; color: #526682; width: 22px; height: 22px; stroke-width: 1.75 }
-.field span { font-size: 13px; color: var(--muted) }
-.field b { font-weight: 620; font-size: clamp(15px,1.28vw,18px); letter-spacing: -.025em; white-space: nowrap; gap: 7px }
-.field b small { font-weight: 460; color: #738199; font-size: 13px; letter-spacing: .01em }
-.field b svg.lucide { width: 15px; color: var(--muted) }
-.field select, .field input { cursor: pointer; opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0 }
-.field input::-webkit-calendar-picker-indicator { width: 100%; height: 100%; position: absolute; inset: 0; cursor: pointer }
-.fields .swap { width: 34px; height: 34px; margin-inline: -23px; border-radius: 50%; border: 1px solid #dbe3f0; background: white; color: var(--blue); z-index: 1; box-shadow: 0 1px 5px #17415b0d }
-.swap .lucide { width: 16px; stroke-width: 2.2 }
+label.field { grid-template-columns: 1fr }
+.field > .lucide { grid-row: span 2; color: var(--teal) }
+.field b,.field input,.picker input,.party output { font-size: 16px; font-weight: 600; color: var(--ink) }
+.field input,.picker input { text-overflow: ellipsis; border: none; padding: 0; width: 100%; min-width: 0; background: white }
+.picker input,.picker input::placeholder { font-weight: 400 }
+.city input::placeholder { color: var(--muted); opacity: 1 }
+.field:has([aria-invalid=true]) { border-color: var(--danger) }
+.fields .swap { position: absolute; z-index: 1; left: calc((100% - 132px - 16px) / 4); top: 50%; transform: translate(-50%,-50%) }
+.field:has(+ .swap) { padding-right: 20px }
+.swap + .field { padding-left: 20px }
+.field.party { grid-template-columns: auto 1fr auto; padding-block: 6px; text-align: center }
+.party span { grid-column: 1/-1 }
+.party button { color: var(--link); border-radius: 12px; background: var(--mint) }
+.portal .searchButton { width: 132px }
+.city { position: relative }
+.srOnly { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap }
+.cityOptions {
+  position: absolute; top: calc(100% + 10px); left: 0; z-index: 4; width: 100%; min-width: 224px;
+  max-height: min(40dvh,240px); overflow-y: auto; background: white; border: 1px solid var(--border);
+  border-radius: 16px; color: var(--ink); font-size: 16px; box-shadow: 0 10px 28px #102d3c29;
+}
+.cityOptions [role=option] { cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px }
+.cityOptions b { color: var(--link); min-width: 38px; font-size: 14px }
+.cityOptions svg { margin-left: auto }
+.cityOptions [role=option]:hover,.cityOptions [aria-selected=true] { background: var(--mint) }
+.cityOptions .active { outline: 2px solid var(--link); outline-offset: -3px; border-radius: 10px }
+.cityOptions p { padding: 16px }
+.edit summary { padding: 16px; cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; border-radius: 16px }
+.edit summary b,.portal .textButton { display: inline-flex; gap: 8px; align-items: center; font-size: 15px; font-weight: 600; color: var(--link) }
+.edit[open] summary svg { transform: rotate(180deg) }
+.edit .searchBox { border: none }
 .portal .cta,.portal .ask,.portal .secondary {
-  display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 13px 22px;
-  font-weight: 600; background: var(--blue); color: white; border-radius: 11px; line-height: 1.4;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px;
+  min-height: 48px; font-weight: 600; background: var(--teal); color: white; border-radius: 12px; line-height: 1.4;
 }
-.portal .cta:hover:not(:disabled),.portal .ask:hover { background: #084cd6; box-shadow: 0 4px 12px #1455df2e }
-.portal .searchButton { align-self: stretch; font-size: 17px; padding-inline: clamp(24px,2.7vw,46px); border-radius: 13px }
-.searchButton .lucide { width: 22px; height: 22px; stroke-width: 2.2 }
-.portal .secondary { background: white; border: 1px solid var(--border); color: var(--ink) }
-.discover { margin-top: 40px }
-.sectionTitle { justify-content: space-between; gap: 12px; margin-bottom: 20px }
-.arrows { gap: 10px }
-.arrows button { border: 1px solid var(--border); color: #233755; box-shadow: 0 1px 3px #1222420a }
-.arrows button:hover,.fields .swap:hover,.portal .secondary:hover { background: var(--pale); color: var(--blue) }
-.destinations,.offers { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 20px }
-.destination { border-radius: 17px; overflow: hidden; position: relative; background: #536f8d; height: clamp(218px,17.6vw,268px) }
-.destination a { position: absolute; inset: 0; color: white; display: flex; align-items: end; padding: 20px 21px; isolation: isolate }
-.destination a:focus-visible { outline-offset: -5px }
-.destination .photo, .destination a:before { position: absolute; inset: 0; z-index: -1 }
-.destination .photo { background-size: cover; background-position: center; transition: transform .35s; z-index: -2 }
-.destination a:hover .photo { transform: scale(1.05) }
-.destination a:before { content: ""; background: linear-gradient(0deg,#031633db,transparent 60%) }
-.destination h3 { font-size: 25px; font-weight: 660; letter-spacing: -.035em; margin-bottom: 2px }
-.destination span { font-size: 14px; color: #f7faff }
-.destination button { position: absolute; right: 14px; top: 14px; background: #fffffff2; box-shadow: 0 2px 5px #09163218; width: 34px; height: 34px }
-.destination button:hover { color: #e23558 }
-.destination button[aria-pressed=true] svg { fill: #e23558; stroke: #e23558 }
-.discover > h2 { margin: 40px 0 22px }
-.offers { grid-template-columns: repeat(3,1fr) }
-.offer { display: grid; grid-template-columns: 32% 1fr; align-items: center; overflow: hidden }
-.offer > div:first-child { height: 100%; background-size: cover; background-position: center }
-.offer > div + div { padding: 20px }
-.offer h3 { margin: 5px 0 12px }
-.offer span,.portal .textButton { display: inline-flex; gap: 7px; align-items: center; font-size: 14px; font-weight: 580; color: var(--blue) }
-.offer span svg { width: 16px }
-.offer:hover,.record:hover { border-color: #9bb4ea }
+.portal :is(.cta,.ask):hover:not(:disabled) { background: #005f59 }
+.portal :is(.cta,.ask):active:not(:disabled) { background: #004942 }
+.portal .secondary { background: white; border: 1px solid var(--edge); color: var(--ink) }
+.record:hover { border-color: var(--teal) }
 .foot { border-top: 1px solid var(--border); gap: 24px; margin-top: 60px; padding-block: 24px 90px; color: var(--muted); font-size: 13px }
 .foot span { margin-right: auto }
 .foot a { gap: 6px }
@@ -134,17 +157,17 @@ body { margin: 0; color: #10213c; background: #fff }
 /* Results and account pages */
 .portal .page { margin-top: 36px }
 .page h1 { margin-bottom: 26px }
-.results { margin-top: 40px }
+.results .chips { margin: 0 }
 .results .sectionTitle { flex-wrap: wrap }
 .portal :where(.results,.content,.record,.empty) p { color: var(--muted); margin-top: 6px }
 .filters,.traveller,.saveRow { display: flex; align-items: center; gap: 12px }
 .filters { flex-wrap: wrap }
 .portal :where(.filters,.content) :where(input,select),.filters button {
-  border-radius: 10px; border: 1px solid var(--border); padding: 11px 13px; color: var(--ink); background: white; font-size: 14px;
+  border-radius: 10px; min-height: 48px; border: 1px solid var(--edge); padding: 11px 13px; color: var(--ink); background: white; font-size: 14px;
 }
 .portal .result { display: flex; align-items: center; gap: 22px; margin-bottom: 14px; padding: 22px 26px }
-.thumbnail { width: 135px; height: 108px; background-size: cover; background-position: center; border-radius: 12px }
-.service { width: 52px; height: 52px; border-radius: 14px; background: #edf3ff; color: var(--blue); display: grid; place-items: center }
+.thumbnail { width: 135px; height: 108px; object-fit: cover; border-radius: 12px }
+.service { width: 52px; height: 52px; border-radius: 14px; background: var(--mint); color: var(--teal); display: grid; place-items: center }
 .service .lucide { width: 24px; height: 24px }
 .product { flex: 1; min-width: 0 }
 .product h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px }
@@ -152,8 +175,9 @@ body { margin: 0; color: #10213c; background: #fff }
 .product .rating { display: inline-flex; align-items: center; color: #855200; font-size: 13px; font-weight: 580; gap: 4px; letter-spacing: 0 }
 .rating svg.lucide { width: 14px; fill: #ffb729; stroke: #ffb729 }
 .features { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px }
-.features span,.features button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 7px; background: var(--pale); font-size: 13px; color: #45617e }
-.features button[aria-pressed=true],.chips button[aria-pressed=true] { background: #e8f0ff; color: var(--blue); border-color: #bdd2ff }
+.features span,.features button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 7px; background: var(--pale); font-size: 13px; color: var(--muted) }
+.features button { max-width: 100%; border: 1px solid var(--edge); overflow-wrap: anywhere }
+.features button[aria-pressed=true],.chips button[aria-pressed=true] { background: var(--mint); color: var(--link); border-color: var(--teal) }
 .features svg.lucide { color: #108660; width: 14px; height: 14px }
 .time,.price { display: grid; font-size: 18px; gap: 3px; min-width: 88px }
 .price { text-align: right; margin-right: 8px }
@@ -161,17 +185,17 @@ body { margin: 0; color: #10213c; background: #fff }
 .empty { padding: 50px 24px; text-align: center }
 .empty h3,.empty p { margin-top: 12px }
 .empty .cta { margin-top: 22px }
-.portal .back { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); margin-bottom: 24px; font-weight: 500 }
-.portal .back:hover { color: var(--blue) }
+.portal .back { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; color: var(--muted); margin-bottom: 12px; font-weight: 500 }
+.portal .back:hover { color: var(--teal) }
 .split { display: grid; grid-template-columns: 1.45fr 1fr; gap: 24px; align-items: start }
 .content { padding: 28px; overflow-wrap: anywhere; min-width: 0 }
 .content h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; margin-bottom: 12px }
-.content h2 .lucide { color: var(--blue); width: 24px; height: 24px }
+.content h2 .lucide { color: var(--teal); width: 24px; height: 24px }
 .content hr { border: none; border-top: 1px solid var(--border); margin-block: 24px }
 .content label { display: block; font-size: 14px; margin-top: 20px; font-weight: 550 }
 .content :is(input,select) { width: 100%; margin-top: 7px; min-width: 0; font-weight: 400; font-size: 16px }
 .content .textButton { margin-top: 20px }
-.hotelCover { height: 215px; margin: -28px -28px 24px; border-radius: 18px 18px 0 0; background-position: center; background-size: cover }
+.hotelCover { height: 215px; margin: -28px -28px 24px; border-radius: 18px 18px 0 0; width: calc(100% + 56px); object-fit: cover }
 .spread { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 18px }
 .spread span:first-child { color: var(--muted) }
 .spread h2 { margin: 0 }
@@ -180,79 +204,62 @@ body { margin: 0; color: #10213c; background: #fff }
 .content .note { margin-top: 20px; display: flex; gap: 8px; align-items: start; font-size: 13px }
 .content .wide { width: 100%; margin-top: 20px }
 .chips { margin: 20px 0 }
-.chips button { border-radius: 24px; padding: 8px 16px; border: 1px solid var(--border); font-weight: 540 }
+.chips button { border-radius: 24px; padding: 8px 16px; border: 1px solid var(--edge); font-weight: 540 }
 .portal .record { padding: 16px 20px }
 .record .thumbnail { width: 116px; height: 85px }
 .record strong { min-width: 100px; text-align: right }
 .record h3 { margin-top: 4px }
-.statusTag { font-size: 13px; font-weight: 550; border-radius: 20px; padding: 5px 12px; text-transform: capitalize; background: #edf2fb; color: #375278 }
-.statusTag:is(.charged,.confirmed,.completed) { background: #e2f8ef; color: #0c7158 }
-.statusTag.pending { background: #fff3d7; color: #935c0a }
-.statusTag:is(.cancelled,.unconfirmed,.failed) { background: #ffeaeb; color: #a32940 }
+.statusTag { font-size: 13px; font-weight: 550; border-radius: 20px; padding: 5px 12px; text-transform: capitalize; background: var(--mint); color: var(--link) }
+.statusTag:is(.charged,.confirmed,.completed,.refunded) { background: #e4f7ef; color: #086348 }
+.statusTag.pending { background: #fff3d6; color: #874a00 }
+.statusTag:is(.cancelled,.unconfirmed,.failed) { background: #ffebee; color: var(--danger) }
 .traveller { margin-top: 15px }
 .traveller input { margin: 0 }
 .saveRow { margin-top: 22px }
-.portal .warning,.portal [role=alert] { color: #a22e39; margin-top: 15px; font-size: 14px }
+.portal .warning,.portal [role=alert] { color: var(--danger); margin-top: 15px; font-size: 14px }
 .portal .warning button { text-decoration: underline }
 
 /* Customer chat */
 .portal .ask,.assistant { position: fixed; bottom: 26px; right: 30px; z-index: 5 }
-.portal .ask {
-  border-radius: 50px; background: linear-gradient(110deg,#155df5,#214ce6); font-size: 15px;
-  padding: 15px 21px; box-shadow: 0 6px 22px #073fb446,0 2px 5px #11327219;
-}
+.portal .ask { border-radius: 50px; box-shadow: 0 6px 22px #102d3c30 }
 .ask .lucide { width: 20px; height: 20px; stroke-width: 2 }
 .portal .assistant { width: min(408px,calc(100vw - 32px)); height: min(636px,calc(100dvh - 52px)); display: flex; flex-direction: column; box-shadow: 0 20px 80px #11244136,0 2px 16px #1124410b; overflow: hidden }
 .assistant header { display: flex; align-items: center; padding: 18px; gap: 12px; border-bottom: 1px solid var(--border) }
-.assistant header span { display: grid; place-items: center; height: 40px; width: 40px; background: var(--blue); color: white; border-radius: 12px }
+.assistant header span { display: grid; place-items: center; height: 40px; width: 40px; background: var(--teal); color: white; border-radius: 12px }
 .assistant header div { margin-right: auto }
 .assistant header h3 { font-size: 16px }
-.assistant header button { color: var(--muted); width: 28px; height: 32px }
+.assistant header button { color: var(--muted); width: 44px; height: 44px }
 .messages { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; padding: 18px }
 .messages p { width: fit-content; max-width: 90%; background: var(--pale); border-radius: 4px 15px 15px; padding: 12px 15px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere }
-.messages p.customer { align-self: end; color: white; background: var(--blue); border-radius: 15px 4px 15px 15px }
+.messages p.customer { align-self: end; color: white; background: var(--teal); border-radius: 15px 4px 15px 15px }
 .messages b { display: block; color: #0c7158; font-size: 12px }
 .assistant [role=alert] { margin-inline: 18px }
 .chatFoot { padding: 14px }
 .suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px }
-.suggestions button { border-radius: 22px; border: 1px solid #d2e0ff; color: #0e4ad1; padding: 7px 10px; font-size: 12px; font-weight: 540 }
-.suggestions button:hover { background: #eef5ff }
-.chatFoot form { border: 1px solid var(--border); border-radius: 13px; display: flex; align-items: center; padding: 7px }
-.chatFoot input { flex: 1; border: none; min-width: 0; padding-left: 8px; outline: none }
-.chatFoot form:focus-within { border-color: var(--blue) }
+.suggestions button { border-radius: 22px; border: 1px solid #70818b; color: var(--link); padding: 7px 10px; font-size: 12px; font-weight: 540 }
+.suggestions button:hover { background: var(--mint) }
+.chatFoot form { border: 1px solid var(--edge); border-radius: 13px; display: flex; align-items: center; padding: 7px }
+.portal .chatFoot input { flex: 1; border: none; min-width: 0; padding-left: 8px; outline: none }
+.chatFoot form:focus-within { outline: 3px solid var(--link); outline-offset: 3px }
 .chatFoot .cta { padding: 11px }
 
 @media (max-width:1150px) {
   .portal .container { width: 92% }
   .navrow .profileLink { margin-left: 14px; padding-left: 14px }
   .navrow nav { margin-left: 32px; gap: 22px }
-  .field { padding: 13px 11px; column-gap: 8px }
-  .field > svg.lucide { width: 19px }
-  .field b { font-size: 15px }
-  .field b small { display: none }
-  .portal .searchBox { padding-inline: 22px; padding-bottom: 22px }
-  .destinations,.offers { gap: 15px }
-  .destination a { padding: 16px }
-  .offer > div + div { padding: 16px }
+  .destinations,.offers { gap: 14px }
+  .destination a,.offer { padding: 16px }
+  .searchBox .fields { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .fields .swap { left: 50%; top: 38px }
+  .portal .searchButton { grid-column: 1/-1; width: 100% }
 }
 @media (max-width:960px) {
   .navrow nav .lucide,.profileLink strong,.profileLink svg { display: none }
   .navrow nav { margin-left: 25px; gap: 17px; font-size: 14px }
   .navrow .brand { font-size: 23px }
-  .heroText { align-items: start; justify-content: center; flex-direction: column; gap: 18px; padding: 0 }
-  .bannerControls { align-self: start; margin-bottom: 10px }
-  .bannerControls button { height: 32px; width: 32px }
-  .bannerControls span { font-size: 12px }
-  .searchBox .fields { display: grid; grid-template-columns: 1fr 1fr; position: relative }
-  .fields .swap { position: absolute; top: 19px; left: 50%; transform: translateX(-50%); margin: 0 }
-  .field { height: 70px; column-gap: 12px; padding: 10px 16px }
-  .field b small { display: inline }
-  .field b { font-size: 16px }
-  .portal .searchButton { grid-column: 1/-1; padding: 15px }
-  .serviceTabs { height: 60px; margin-bottom: 18px }
-  .destination { height: 205px }
-  .destination span { font-size: 12px }
-  .offers { grid-template-columns: 1fr }
+  .destination { aspect-ratio: 1.2 }
+  .offer { padding: 14px }
+  .offer svg.lucide { width: 32px; height: 32px; padding: 6px }
   .portal .result { gap: 12px; padding: 16px }
   .result .time,.result .price { min-width: auto }
   .result .thumbnail { width: 88px }
@@ -270,40 +277,30 @@ body { margin: 0; color: #10213c; background: #fff }
   .navrow nav { order: 1; width: 100%; margin: 0; height: 46px; justify-content: space-between; font-size: 13px; gap: 0; border-top: 1px solid var(--border) }
   .navrow nav .lucide { display: inline; width: 16px; height: 16px }
   .navrow nav a { gap: 5px }
-  .portal .hero { height: 256px; background-position: center 45% }
-  .heroText { height: 204px; gap: 14px }
-  .heroText h1 { font-size: clamp(40px,8vw,50px) }
-  .heroText p { font-size: 15px; margin-top: 8px }
-  .bannerControls { margin: 0 }
-  .floating { margin-top: -52px }
-  .portal .searchBox { padding: 0 15px 15px; border-radius: 16px }
-  .serviceTabs { height: 54px; margin-bottom: 15px; gap: 22px }
-  .serviceTabs button { font-size: 14px; gap: 6px }
-  .serviceTabs .lucide { width: 18px }
-  .searchBox .fields { gap: 9px }
-  .field { padding: 8px 12px; gap: 0 7px; grid-template-columns: 18px minmax(0,1fr); height: 64px }
-  .swap + .field { padding-left: 22px }
-  .fields .swap { width: 30px; height: 30px; top: 17px }
-  .field b { font-size: 14px }
-  .field span { font-size: 12px }
-  .field b small { display: none }
-  .field > svg.lucide { width: 17px }
-  .portal .searchButton { padding: 13px; border-radius: 10px; font-size: 15px }
-  .searchButton .lucide { width: 19px; height: 19px }
-  .discover,.portal .page,.results { margin-top: 26px }
-  .destinations { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
-  .destination { height: 195px; border-radius: 14px }
-  .destination a { padding: 13px }
-  .destination h3 { font-size: 21px }
-  .destination button { right: 10px; top: 10px; height: 31px; width: 31px }
-  .destination button .lucide { width: 17px }
-  .arrows { gap: 6px }
-  .arrows button { width: 32px; height: 32px }
-  .sectionTitle { margin-bottom: 15px }
+  .explore { padding-top: 16px }
+  .hero { padding: 28px 16px 52px }
+  .hero:before { background: linear-gradient(105deg,#082739eb,#08273999 78%,#08273950) }
+  .hero h1 { max-width: 340px; margin-bottom: 20px }
+  .picker { padding: 6px 6px 6px 12px; gap: 6px }
+  .picker .cta { padding-inline: 12px }
+  .explore .shortcuts { margin-inline: 2% }
+  .serviceTabs { gap: 4px; grid-template-columns: 1fr 1fr 1.35fr }
+  .serviceTabs button { font-size: 14px; flex-direction: column; gap: 4px }
+  .searchBox .fields { grid-template-columns: minmax(0,1fr) }
+  .field { min-height: 72px }
+  .fields .swap { left: auto; right: 12px; top: 80px; transform: translateY(-50%) }
+  .swap + .field { padding-left: 12px }
+  .cityOptions { min-width: 0 }
+  .city:has(+ .swap) .cityOptions { top: calc(100% + 32px) }
+  .offers { grid-template-columns: 1fr; gap: 10px }
+  .destinations { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px; margin: -6px }
+  .destination { flex: none; scroll-snap-align: center; width: 80%; aspect-ratio: 1.55 }
+  .discover,.portal .page,.sectionTitle { margin-top: 24px }
+  .sectionTitle { margin-bottom: 14px }
   .split { grid-template-columns: 1fr }
   .content { padding: 20px }
-  .hotelCover { margin: -20px -20px 18px; height: 185px }
-  .portal .result { display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px 8px }
+  .hotelCover { margin: -20px -20px 18px; height: 185px; width: calc(100% + 40px) }
+  .portal .result { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 8px }
   .result .product { grid-column: 1/-1; grid-row: 1 }
   .result .thumbnail { grid-column: 1/-1; grid-row: auto; width: 100%; height: 148px }
   .result:has(.thumbnail) .price { grid-column: 1/3; text-align: left }
@@ -311,38 +308,36 @@ body { margin: 0; color: #10213c; background: #fff }
   .result .price,.result .time { font-size: 16px; margin: 0 }
   .result .cta { gap: 5px; font-size: 14px; padding: 11px 14px }
   .record .statusTag { justify-self: start }
+  .portal .record { grid-template-columns: auto 1fr auto }
+  .result .cta { grid-column: 1/-1 }
   .record strong { min-width: 0 }
   .filters { gap: 8px }
   .filters button,.filters select { padding: 8px 11px; font-size: 13px }
-  .portal .ask { bottom: 16px; right: 16px; font-size: 14px; padding: 13px 16px }
-  .portal .assistant { bottom: 16px; right: 16px; height: min(636px,calc(100dvh - 32px)) }
-  .foot { flex-wrap: wrap; gap: 10px 16px }
+  .portal .ask { bottom: 16px; right: 16px; width: 52px; height: 52px; padding: 0 }
+  .ask span { display: none }
+  .portal .assistant { inset: auto 0 0 0; width: 100%; height: 100dvh; border-radius: 0 }
+  .assistant header { padding: 12px; gap: 6px }
   .foot span { width: 100% }
 }
 @media (max-width:490px) {
-  .field { display: flex; flex-direction: column; justify-content: center; align-items: start; gap: 2px; height: 62px }
-  .field > svg.lucide { display: none }
-  .field b { font-size: clamp(12px,3.7vw,15px); gap: 4px }
-  .serviceTabs { justify-content: space-between; gap: 4px }
-  .serviceTabs button { font-size: 13px; gap: 4px }
   .navrow nav a { font-size: 12px }
-  .heroText p { max-width: 285px }
-  .hero:before { background: linear-gradient(90deg,#031d3ce0,#03273f74 75%,#17365312) }
-  .portal .ask { width: 52px; height: 52px; padding: 0 }
-  .ask .lucide { width: 23px; height: 23px }
-  .ask span { display: none }
-  .destination span { font-size: 11px }
-  .portal .assistant { inset: auto 0 0 0; width: 100%; height: min(660px,100dvh); border-radius: 18px 18px 0 0 }
-  .assistant header { padding: 14px }
-  .assistant input { font-size: 16px }
+  .sectionTitle h2 { font-size: 20px }
+  .picker > svg,.assistant header span { display: none }
+  .portal .searchBox { padding: 12px }
+  .serviceTabs button { font-size: 13px }
 }
 @media (max-width:370px) {
-  .navrow nav .lucide,.serviceTabs .lucide { display: none }
-  .portal .searchBox { padding-inline: 10px }
-  .sectionTitle h2 { font-size: 20px }
-  .destination a { padding: 10px }
-  .destination span { display: block; font-size: 10px }
-  .field { padding-inline: 8px }
-  .swap + .field { padding-left: 16px }
-  .field b { font-size: 12px }
+  .navrow nav .lucide { display: none }
+  .picker { flex-direction: column; padding: 8px }
+  .picker input { padding: 8px }
+  .picker .cta { width: 100% }
 }
+@media (prefers-reduced-motion:reduce) {
+  .portal :where(button,a) { transition: none }
+}
+.portal.login { background: var(--pale); align-items: center; justify-content: center; padding: 20px }
+.login .panel { width: min(100%, 420px); display: grid; gap: 16px }
+.login form { display: grid; gap: 16px }
+.login h2 { color: var(--teal); font-size: 16px }
+.navrow nav + .profileLink { margin-left: auto }
+.portal .foot { flex-wrap: wrap; gap: 12px }

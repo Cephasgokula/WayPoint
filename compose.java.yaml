@@ -1,0 +1,18 @@
+# Opt in with docker compose -f compose.yaml -f compose.java.yaml up --build --wait
+services:
+  backend:
+    build: ./backend
+    environment:
+      JDBC_DATABASE_URL: jdbc:postgresql://db:5432/waypoint
+      PGUSER: waypoint
+      PGPASSWORD: waypoint
+    mem_limit: 512m
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  app:
+    environment:
+      WAYPOINT_API_URL: http://backend:8080
+    depends_on:
+      backend:
+        condition: service_healthy

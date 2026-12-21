@@ -66,10 +66,12 @@ it("uses catalog data before checkout and rejects foreign booking context", asyn
   expect(foreign.missing).toEqual(["booking ID"]);
 });
 
-it.each(["Here’s what I found.\n{{facts}}\nCan I help with anything else?", "Free upgrade confirmed!"])(
-  "accepts only grounded model phrasing and preserves actual facts for %s", async output => {
-    vi.stubEnv("AGENT_MODE", "openai");
-    vi.stubEnv("OPENAI_API_KEY", "mock-key");
+const grounded = "Here’s what I found.\n{{facts}}\nCan I help with anything else?";
+const invented = "Free upgrade confirmed!";
+it.each([["openai", grounded], ["openai", invented], ["groq", grounded], ["groq", invented]])(
+  "accepts only grounded %s phrasing and preserves actual facts for %s", async (provider, output) => {
+    vi.stubEnv("AGENT_MODE", provider);
+    vi.stubEnv(provider.toUpperCase() + "_API_KEY", "mock-key");
     const retriever = vi.fn(async (_url: string, options: RequestInit) => {
       const data = JSON.parse(String(options.body));
       const content = data.response_format ? '{"issues":[{"intent":"flight","id":null}]}' : output;
@@ -79,7 +81,7 @@ it.each(["Here’s what I found.\n{{facts}}\nCan I help with anything else?", "F
     const trace = await ask("Flight status?", { page: "trips", bookingId: "BK1002" });
     expect(trace.reply).toContain("SK 482");
     expect(trace.reply).not.toContain("upgrade");
-    expect(trace.usage).toMatchObject({ input: 24, output: 8, source: output.includes("facts") ? "openai" : "fallback" });
+    expect(trace.usage).toMatchObject({ input: 24, output: 8, source: output === grounded ? provider : "fallback" });
     expect(retriever).toHaveBeenCalledTimes(2);
     expect(retriever.mock.calls[1][1].body).not.toMatch(/BK1002|SK 482|mock-key/);
   });
@@ -101,7 +103,7 @@ it("streams only customer messages and status, restoring verified context after 
     delete shared.travelLab;
     expect((await post({ ...input, message: "What’s the status?", requestId: crypto.randomUUID(),
       context: { page: "Payments" } })).ok).toBe(true);
-    const stream = GET(new Request(url + "?view=customer&chat=" + id)).body!.getReader();
+    const stream = (await GET(new Request(url + "?view=customer&chat=" + id))).body!.getReader();
     const update = JSON.parse(new TextDecoder().decode((await stream.read()).value).slice(6));
     await stream.cancel();
     expect(update.messages.at(-1).body).toContain("INR 25000");

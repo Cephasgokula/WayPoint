@@ -4,7 +4,7 @@ import type { Operation } from "../lib/operator";
 import type { Ticket } from "../lib/session";
 
 export function Queue({ tickets, close, operate, openChat }: {
-  tickets: Ticket[]; close: () => void; openChat: (chat: string) => void;
+  tickets: Ticket[]; close: () => void; openChat?: (chat: string) => void;
   operate: (ticket: Ticket, op: Operation, message?: string) => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -54,7 +54,7 @@ export function Queue({ tickets, close, operate, openChat }: {
             <p>{ticket.summary.checks.join(", ") || "No checks"}</p>
             <p>{ticket.summary.facts.join(" ") || "No verified facts"}</p>
           </details>
-          <a href={ticket.summary.transcript} onClick={e => { e.preventDefault(); openChat(ticket.chat); }}>View customer chat <ArrowUpRight size={14}/></a>
+          {openChat && <a href={ticket.summary.transcript} onClick={e => { e.preventDefault(); openChat(ticket.chat); }}>View customer chat <ArrowUpRight size={14}/></a>}
         </div>
         <div className="transcript">
           {ticket.messages.map(m => <p key={m.id}><b>{m.role}</b>{m.body}</p>)}<div ref={end}/>

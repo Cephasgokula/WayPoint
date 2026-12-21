@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { cities, type Product, type TravelData } from "../lib/catalog";
+import { cities, products, type Product, type TravelData } from "../lib/catalog";
 
 export const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 export const plusDays = (date: string, days: number) =>
@@ -8,29 +8,77 @@ export const displayDate = (date: string) => new Date(date).toLocaleDateString("
   { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 export type Kind = Product["kind"];
-export type Search = { kind: Kind; from: string; city: string; date: string; end: string; people: number };
+export type Search = {
+  kind: Kind; from: string; city: string; date: string; end: string; people: number;
+  filter: string; sort: string;
+};
 export const labels = { flight: "Flights", hotel: "Hotels", cab: "Airport cabs" };
+export const limits = { flight: 9, hotel: 4, cab: 4 };
+export const filters = {
+  flight: ["Nonstop", "1 stop", "Meal included"],
+  cab: ["City sedan", "Premium SUV", "Electric sedan"],
+  hotel: ["Breakfast", "Pool", "Spa"],
+};
+export const airports: Record<string, string> = {
+  Mumbai: "BOM", Delhi: "DEL", Bengaluru: "BLR", Goa: "GOI", Kochi: "COK",
+  Chennai: "MAA", Pune: "PNQ", Jaipur: "JAI", Udaipur: "UDR", Manali: "KUU", Agra: "AGR",
+  Hyderabad: "HYD", Kolkata: "CCU", Srinagar: "SXR", Varanasi: "VNS",
+};
+
+export function matchCities(text: string) {
+  const term = text.trim().toLowerCase();
+  return cities.filter(city => city.toLowerCase().includes(term) || airports[city].toLowerCase().includes(term));
+}
+
+export function matches({ kind, city, filter }: Pick<Search, "kind" | "city" | "filter">) {
+  return products.filter(p => p.kind === kind && (!p.city || p.city === city) &&
+    (!filter || filter === p.name || p.features.includes(filter)));
+}
+
+const offers = [
+  { heading: "Stay in Jaipur", city: "Jaipur", kind: "hotel", filter: "Breakfast", note: "Breakfast included" },
+  { heading: "Fly to Goa", city: "Goa", kind: "flight", filter: "Nonstop", note: "Nonstop flights" },
+  { heading: "Kochi airport rides", city: "Kochi", kind: "cab", filter: "City sedan", note: "Private city sedan" },
+] as const;
+
+export const availableOffers = offers.filter(o => cities.includes(o.city) && filters[o.kind].includes(o.filter) && matches(o).length);
+
 export const query = (value: Search) => new URLSearchParams({ ...value, people: String(value.people) }).toString();
+
+function isDate(s: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && plusDays(s, 0) === s;
+}
 
 export function readSearch(params: string, day: string): Search {
   const values = new URLSearchParams(params);
-  const kind = values.get("kind");
+  const service = values.get("kind");
+  const kind = service === "hotel" || service === "cab" ? service : "flight";
   const city = values.get("city") || "";
   const from = values.get("from") || "";
-  const validDate = (s: string | null) => s && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) ? s : "";
+  const validDate = (s: string | null) => s && isDate(s) && s >= day ? s : "";
   const date = validDate(values.get("date")) || plusDays(day, 14);
+  const end = validDate(values.get("end"));
   const people = Number(values.get("people"));
+  const filter = values.get("filter") || "";
+  const sort = values.get("sort");
   return {
-    kind: kind === "hotel" || kind === "cab" ? kind : "flight",
-    from: cities.includes(from) ? from : "Mumbai", city: cities.includes(city) ? city : "Goa",
-    date, end: validDate(values.get("end")) || plusDays(date, 2),
-    people: Number.isInteger(people) && people >= 1 && people <= (kind === "flight" ? 9 : 4) ? people : 1,
+    kind, city: cities.includes(city) ? city : "Goa",
+    from: cities.includes(from) && from !== city ? from : city === "Mumbai" ? "Delhi" : "Mumbai",
+    date, end: end > date ? end : plusDays(date, 2),
+    people: Number.isInteger(people) && people >= 1 && people <= limits[kind] ? people : 1,
+    filter: filters[kind].includes(filter) ? filter : "",
+    sort: sort === "rating" || (kind !== "hotel" && sort === "time") ? sort : "price",
   };
+}
+
+export function searchError(s: Search, day: string) {
+  if (s.kind === "flight" && s.from === s.city) return { field: "city", message: "Choose a different arrival city." };
+  if (!isDate(s.date) || s.date < day) return { field: "date", message: "Choose today or a later date." };
+  if (s.kind === "hotel" && (!isDate(s.end) || s.end <= s.date)) return { field: "end", message: "Choose a date after check-in." };
 }
 
 export const photos: Record<string, string> = { Goa: "goa", Jaipur: "jaipur", Srinagar: "srinagar", Kochi: "kerala",
   Agra: "agra", Manali: "manali", Mumbai: "mumbai", Delhi: "delhi", Bengaluru: "bengaluru" };
-export const imageUrl = (name: string) => 'url("/travel/' + name + '.jpg")';
 
 export async function postTravel(body: object, admin = false) {
   const response = await fetch("/api/travel" + (admin ? "?admin=1" : ""), {
@@ -49,6 +97,7 @@ export function useTravel(admin = false) {
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/travel" + (admin ? "?admin=1" : ""));
+      if (res.status === 401) return location.replace("/login");
       if (!res.ok) throw new Error();
       setData(await res.json());
       setError(false);

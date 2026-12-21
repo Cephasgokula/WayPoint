@@ -1,0 +1,60 @@
+name: Verify WayPoint
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_DB: waypoint
+          POSTGRES_USER: waypoint
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U waypoint -d waypoint"
+          --health-interval 3s --health-timeout 3s --health-retries 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: PostgreSQL tests for the original and Java travel APIs
+        env:
+          DATABASE_URL: postgresql://waypoint:local-test-only@127.0.0.1:5432/waypoint
+          WAYPOINT_ENV: local
+          BETTER_AUTH_URL: http://127.0.0.1:3000
+          TEST_PROVIDER: "1"
+        run: |
+          export BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
+          npm run test:pg
+          npm run test:java
+      - name: Run browser checks against the Java stack
+        run: |
+          npx playwright install --with-deps chromium
+          docker compose -f compose.yaml -f compose.java.yaml up --wait --build
+          # Repeat the Node migration after Flyway has created a schema named like the DB user.
+          docker compose run --rm --no-deps migrate
+          docker compose exec -T db psql -U waypoint -Atc "SELECT to_regclass('waypoint.checkouts') IS NULL" | grep -qx t
+          npm run test:portal
+          docker compose -f compose.yaml -f compose.java.yaml logs backend | grep 'Started WaypointApplication'
+          docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
+      - if: always()
+        run: docker compose -f compose.yaml -f compose.java.yaml down

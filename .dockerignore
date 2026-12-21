@@ -1,0 +1,12 @@
+.git
+.next
+node_modules
+data
+.env*
+*.sqlite*
+*.tsbuildinfo
+.aws
+.codex
+.agents
+
+backend/

@@ -1,0 +1,55 @@
+x-local: &local
+  DATABASE_URL: postgresql://waypoint:waypoint@db:5432/waypoint
+  WAYPOINT_ENV: local
+  BETTER_AUTH_URL: http://127.0.0.1:3000
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-local-only-waypoint-3d905f69-d120-458c-a7ec-9136c272e416}
+  TEST_PROVIDER: "1"
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:8025:8025"]
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: waypoint
+      POSTGRES_PASSWORD: waypoint
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U waypoint"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  migrate:
+    build:
+      context: .
+      target: build
+    environment: *local
+    command: ["npm", "run", "db", "--", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    build: .
+    environment:
+      <<: *local
+      LOCAL_INBOX: "1"
+      AGENT_MODE: ${AGENT_MODE:-offline}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      GROQ_COMPLEX_MODEL: ${GROQ_COMPLEX_MODEL:-openai/gpt-oss-120b}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      MAIL_ENDPOINT: ${MAIL_ENDPOINT:-}
+      MAIL_TOKEN: ${MAIL_TOKEN:-}
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      mailpit:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+volumes:
+  postgres:

@@ -11,3 +11,5 @@ coverage/
 .agents/
 .codex/
 *.sqlite*
+
+backend/target/

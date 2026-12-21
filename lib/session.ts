@@ -1,3 +1,4 @@
+import { inference } from "./inference";
 import { type Chat, type DB, getChat } from "./db";
 import type { Run } from "./agent";
 import type { Handoff } from "./tools";
@@ -10,7 +11,7 @@ export type Ticket = Omit<Handoff, "summary"> & {
 export type Snapshot = {
   chat: Pick<Chat, "id" | "owner" | "scenario">;
   chats: { id: string; preview: string }[];
-  messages: Message[]; runs: Run[]; tickets: Ticket[]; mode: "offline" | "openai";
+  messages: Message[]; runs: Run[]; tickets: Ticket[]; mode: "offline" | "openai" | "groq";
 };
 
 // This local simulator has one fixed customer. No API accepts a customer ID.
@@ -45,5 +46,5 @@ export function snapshot(db: DB, chatId: string): Snapshot {
     ON m.id=(SELECT MAX(id) FROM messages WHERE chat=c.id AND role='customer')
     WHERE c.customer=? ORDER BY m.id DESC`).all(customer) as Snapshot["chats"];
   return { chat: { id, owner, scenario }, messages: messages(id), runs, tickets, chats,
-    mode: process.env.AGENT_MODE === "openai" && process.env.OPENAI_API_KEY ? "openai" : "offline" };
+    mode: inference()?.provider ?? "offline" };
 }

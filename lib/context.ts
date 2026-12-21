@@ -1,16 +1,16 @@
-import type { DB } from "./db";
+import { one, rows, type Store } from "./sql";
 import { ids, missing, type Intent, type Issue } from "./routing";
 
 export type TravelContext = { page: string; bookingId?: string; offerId?: string };
 type Memory = { booking?: string; ticket?: string; intent?: Intent; next?: Partial<Record<Intent, string>> };
 
-export function readMemory(db: DB, chat: string): Memory {
-  const row = db.prepare("SELECT state FROM chat_memory WHERE chat=?").get(chat);
+export async function readMemory(db: Store, chat: string): Promise<Memory> {
+  const row = await one(db, "SELECT state FROM chat_memory WHERE chat=?", chat);
   return row ? JSON.parse(String(row.state)) : {};
 }
 
 // Persist references only. Current facts and ownership are read again for every turn.
-export function remember(db: DB, chat: string, memory: Memory, issues: Issue[]) {
+export async function remember(db: Store, chat: string, memory: Memory, issues: Issue[]) {
   for (const issue of issues) {
     if (!issue.facts?.length) continue;
     if (issue.intent === "trips") {
@@ -26,7 +26,7 @@ export function remember(db: DB, chat: string, memory: Memory, issues: Issue[]) 
       memory.intent = issue.intent;
     }
   }
-  db.prepare("INSERT OR REPLACE INTO chat_memory(chat,state) VALUES(?,?)").run(chat, JSON.stringify(memory));
+  await rows(db, "INSERT INTO chat_memory(chat,state) VALUES(?,?) ON CONFLICT(chat) DO UPDATE SET state=excluded.state", chat, JSON.stringify(memory));
 }
 
 export function contextualize(issues: Issue[], message: string, memory: Memory, context?: TravelContext): Issue[] {

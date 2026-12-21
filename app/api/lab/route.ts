@@ -1,3 +1,6 @@
+import { demo, pool } from "../../../lib/postgres";
+import { authorized, fail, limited } from "../../../lib/http";
+import { notify as changed, ownsChat, stream as accountStream } from "../../../lib/streams";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
@@ -47,12 +50,36 @@ export async function POST(request: Request) {
   const input = body.safeParse(await request.json().catch(() => null));
   if (!input.success) return error(400);
   const args = input.data;
+  if (!demo()) return authorized(request, "lab." + args.action, async (actor, correlation) => {
+    if (args.action === "operate") {
+      if (actor.role === "customer") return fail(403);
+      const ok = await operate(pool(), args.chatId, args.ticketId, args.operation, args.message, args.requestId,
+        { id: actor.id, correlation });
+      if (!ok) return fail(409);
+      changed(args.chatId);
+    } else {
+      const rejection = await limited("chat", actor.id, 40);
+      if (rejection) return rejection;
+      if (args.action === "new") {
+        if (args.scenario !== "fast") return fail(403);
+        const id = crypto.randomUUID();
+        await pool().query("INSERT INTO chats(id,customer) VALUES($1,$2)", [id, actor.id]);
+        return Response.json({ id });
+      }
+      if (!await ownsChat(actor, args.chatId)) return fail(404);
+      await send(pool(), args.chatId, args.requestId, args.message, {
+        backend: actor.backend, context: args.context, notify: () => changed(args.chatId),
+        waitMs: milliseconds(process.env.WAIT_MS, 5000), timeoutMs: milliseconds(process.env.TIMEOUT_MS, 30000),
+      });
+    }
+    return Response.json({ ok: true });
+  });
   try {
     const { db, notify } = lab();
     if (args.action === "new") return Response.json({ id: createChat(db, args.scenario) });
     sessionChat(db, args.chatId);
     if (args.action === "operate") {
-      if (!operate(db, args.chatId, args.ticketId, args.operation, args.message, args.requestId)) return error(409);
+      if (!await operate(db, args.chatId, args.ticketId, args.operation, args.message, args.requestId)) return error(409);
       notify();
     } else {
       await send(db, args.chatId, args.requestId, args.message, {
@@ -67,7 +94,14 @@ export async function POST(request: Request) {
   }
 }
 
-export function GET(request: Request) {
+export async function GET(request: Request) {
+  if (!demo()) return authorized(request, "lab.stream", async actor => {
+    const params = new URL(request.url).searchParams;
+    if (params.get("view") === "queue") return accountStream(request, actor, "queue");
+    if (params.get("view") !== "customer") return fail(403);
+    const id = chatId.safeParse(params.get("chat"));
+    return id.success ? accountStream(request, actor, id.data) : fail(400);
+  });
   const parsed = chatId.safeParse(new URL(request.url).searchParams.get("chat"));
   if (!parsed.success) return error(400);
   const { db, subscribers } = lab();

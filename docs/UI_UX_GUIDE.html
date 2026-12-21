@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WayPoint · UI, UX and hosting performance guide</title>
+<style>
+:root {
+  --ink:#102D3C; --muted:#526873; --surface:#FFFFFF; --canvas:#F3F8F9; --line:#DCE8EB; --field:#70818B;
+  --primary:#00766C; --hover:#005F59; --pressed:#004942; --link:#00635D; --selected:#E0F6F2; --sun:#FFCF56;
+  --success:#086348; --success-bg:#E4F7EF; --pending:#874A00; --pending-bg:#FFF3D6;
+  --error:#B42335; --error-bg:#FFEBEE;
+}
+* {box-sizing:border-box}
+body {margin:0;background:#E4EDF0;color:var(--ink);font:15px/1.43 Arial,sans-serif;font-variant-numeric:tabular-nums}
+main {max-width:210mm;margin:auto}
+section {background:white;margin:28px auto;min-height:296mm;padding:42px 48px 32px;display:flex;flex-direction:column;box-shadow:0 8px 26px #102D3C14}
+header,footer,.row,.brand,.chips {display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer {font-size:12px;color:var(--muted)}
+header {padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:29px}
+footer {margin-top:auto;padding-top:22px}
+footer span:last-child {font-weight:bold;color:var(--link)}
+.brand {font-size:21px;font-weight:700;letter-spacing:-.8px;gap:7px;color:var(--ink)}
+.eyebrow,header>span:last-child {font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase}
+.eyebrow {color:var(--link);margin-bottom:7px}
+h1,h2,h3,p,ul,ol {margin:0}
+h1,h2 {font-size:37px;line-height:1.1;letter-spacing:-1.45px;margin:0 0 12px}
+h1 {font-size:48px;letter-spacing:-2px}
+h3 {font-size:19px;line-height:1.2;letter-spacing:-.45px;margin:23px 0 10px}
+p+p {margin-top:8px}
+.lead {font-size:17px;color:var(--muted);max-width:635px}
+a {color:var(--link);text-underline-offset:3px}
+a:focus-visible {outline:3px solid var(--link);outline-offset:3px}
+small,.small,td small {font-size:13px;line-height:1.4;color:var(--muted)}
+table {border-collapse:collapse;width:100%;text-align:left;font-size:14px;line-height:1.36}
+td,th {padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th {background:var(--canvas);font-size:12px;color:var(--muted)}
+td:first-child {font-weight:bold;width:23%}
+code {font:13px/1.3 monospace;overflow-wrap:anywhere}
+.two,.three,.four {display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.three {grid-template-columns:repeat(3,minmax(0,1fr))}
+.four {grid-template-columns:repeat(4,minmax(0,1fr))}
+.box,.tint,.note {padding:16px 18px;border-radius:14px}
+.box {border:1px solid var(--line)}
+.tint {background:var(--canvas)}
+.note {background:var(--selected);margin-top:18px;color:var(--ink)}
+.gap {margin-top:16px}
+.chips {justify-content:flex-start;flex-wrap:wrap}
+.btn,.chip {display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:bold}
+.btn {background:var(--primary);border-radius:12px;color:white;border:1px solid var(--link);padding:0 18px;min-height:48px}
+.chip {border-radius:99px;padding:5px 11px;font-size:13px;color:var(--link);background:var(--selected)}
+.good {background:var(--success-bg);color:var(--success)}
+.wait {background:var(--pending-bg);color:var(--pending)}
+.bad {background:var(--error-bg);color:var(--error)}
+.label {font-weight:700;font-size:13px;display:block;margin-bottom:5px}
+.input {min-height:48px;border:1px solid var(--field);border-radius:12px;padding:11px 13px;font-size:16px;background:white}
+.focus {outline:3px solid var(--link);outline-offset:3px}
+.invert {background:var(--ink);color:white;border-radius:18px;padding:24px}
+.invert small {color:#DCE8EB}
+.space {margin-top:22px}
+.intro {margin-top:20px;padding:34px 30px 42px;border-radius:20px;color:white;background:linear-gradient(95deg,#092c41ed,#102d3ca6 55%,transparent),var(--ink) url('../public/travel/peaks.jpg') center 54%/cover}
+.intro strong {display:block;font-size:36px;line-height:1.12;letter-spacing:-1.3px}
+.intro .eyebrow {color:var(--sun)}
+#overview button {font:inherit;font-weight:700;cursor:pointer}
+#overview :is(button,input):focus-visible {outline:3px solid var(--link);outline-offset:2px}
+#find-city {max-width:490px;margin-top:18px;padding:5px;display:flex;align-items:center;background:white;border-radius:16px;gap:8px}
+#find-city svg {margin-left:10px;color:var(--link);flex:none}
+#find-city input {min-width:0;flex:1;color:var(--ink);font:16px Arial,sans-serif;border:none;height:44px;border-radius:8px}
+#find-city .btn:hover {background:var(--hover)}
+#find-city .btn:active {background:var(--pressed)}
+.services {display:flex;gap:6px;justify-content:space-evenly;margin:-21px 22px 0;padding:6px;background:white;box-shadow:0 5px 16px #102D3C10;border:1px solid var(--line);border-radius:16px}
+.services button {display:flex;gap:9px;align-items:center;justify-content:center;flex:1;border:0;border-radius:11px;background:white;min-height:52px;color:var(--ink)}
+.services svg {width:24px;height:24px;color:var(--primary);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.services button:hover,.services [aria-pressed=true] {background:var(--selected);color:var(--link)}
+.services [aria-pressed=true] {box-shadow:inset 0 -3px var(--primary)}
+#plan {display:block;text-align:center;margin-top:12px;color:var(--muted);font-size:14px}
+.offers button,.cities button {border:0;border-radius:16px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;color:var(--ink);text-align:left}
+.offers button {background:var(--selected)}
+.offers button+button {background:#FFF4D1}
+.offers small {display:block;font-weight:400;color:var(--ink)}
+.offers b {font-size:20px;background:white;border-radius:50%;width:36px;height:36px;display:grid;place-items:center}
+.cities button {background:var(--ink);position:relative;overflow:hidden;min-height:144px;align-items:end;color:white}
+.cities img,.cities button:before {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cities button:before {content:"";z-index:1;background:linear-gradient(transparent 24%,#071e30f5)}
+.cities span {z-index:2;font-size:20px}
+.cities b {z-index:2;font-size:18px}
+.offers button:hover,.cities button:hover {outline:2px solid var(--primary);outline-offset:2px}
+#support p[style*="--link"],#booking b[style*="--link"] {text-decoration:underline;text-underline-offset:3px}
+.stays {padding:18px;border:1px solid var(--line);border-radius:22px;margin-top:20px}
+.stays h3 {margin:0}
+.stays img {display:block;width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:14px;background:var(--canvas);margin-bottom:8px}
+.stays article {font-size:14px;line-height:1.6}
+.stays .row {gap:4px}
+.stays article small {display:block}
+.summary {display:flex;align-items:center;gap:12px;background:var(--ink);color:white;padding:12px 16px;border-radius:18px}
+.summary small {color:var(--surface);display:block}
+.summary svg {background:var(--sun);color:var(--ink);padding:11px;border-radius:50%;flex:none}
+#explore td {padding:8px}
+.swatch strong,.swatch code {display:block}
+.metric {font-size:28px;font-weight:bold;letter-spacing:-1px}
+.route {flex:1;display:flex;align-items:center;gap:6px}
+.route:before,.route:after {content:"";flex:1;height:1px;background:var(--field)}
+.amount {font-size:23px;font-weight:bold;letter-spacing:-.6px}
+.swatch {font-size:14px}
+.swatch i {display:block;border-radius:10px;height:61px;margin-bottom:6px;background:var(--color);border:1px solid #102D3C15}
+.swatch code {font-size:12px;color:var(--muted);margin-top:3px}
+.colorpairs td:first-child {width:28%}
+.bars {display:flex;overflow:hidden;border-radius:8px;background:var(--canvas);height:25px;margin:10px 0}
+.bars span {display:block}
+ol,ul {padding-left:21px}
+li {padding-left:3px;margin-bottom:7px}
+li::marker {font-weight:bold;color:var(--link)}
+.divide {border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+nav {display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px 12px;margin-top:18px;padding-top:15px;border-top:1px solid var(--line);font-size:14px}
+nav a {font-weight:bold}
+#pickers :is(input,select,button) {font:inherit;color:inherit;min-width:0}
+#pickers :is(button,select,[role=option]) {cursor:pointer}
+#pickers :is(input,select,button):focus-visible {outline:3px solid var(--link);outline-offset:3px}
+.picker-demo {margin-top:22px;gap:22px}
+.picker-demo .input {width:100%;font-size:16px}
+.picker-demo .label {margin-bottom:8px}
+.city-entry {position:relative}
+.city-entry input {padding:0 45px}
+.city-entry svg {position:absolute;left:14px;top:14px;pointer-events:none}
+.city-entry button {position:absolute;inset:2px 2px 2px auto;width:44px;border:0;background:white;border-radius:12px}
+.city-entry button:after {content:"";display:inline-block;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+[aria-expanded=true]+button:after {transform:translateY(2px) rotate(225deg)}
+.options {background:white;box-shadow:0 8px 24px #102D3C12;border:1px solid var(--line);border-radius:16px;margin-top:10px;padding:6px}
+#places {max-height:min(240px,40dvh);overflow:auto;overscroll-behavior:contain}
+#places [role=option] {align-items:center;gap:12px;padding:8px 12px;min-height:56px;border-radius:10px;font-weight:bold}
+#places [role=option]:not([hidden]) {display:flex}
+#places small {background:var(--canvas);color:var(--ink);border:1px solid var(--line);border-radius:9px;letter-spacing:.6px;width:50px;text-align:center;padding:7px 0}
+#places [aria-selected=true] {background:var(--selected)}
+#places [aria-selected=true] small {background:var(--ink);color:var(--sun)}
+#places [aria-selected=true]:after {content:"✓";margin-left:auto;color:var(--link)}
+#places [role=option]:hover {box-shadow:inset 0 0 0 1px var(--field)}
+#places .active {outline:2px solid var(--link);outline-offset:-2px}
+#no-city {padding:16px 12px}
+.stepper {display:flex;gap:14px;align-items:center}
+.stepper button,.choices button {border:1px solid var(--field);background:white;border-radius:24px;min-height:44px;min-width:44px}
+#pickers .stepper button {width:44px;font-size:22px}
+#pickers button:disabled {color:var(--muted);background:var(--canvas);border-color:var(--line);cursor:default}
+.choices {display:flex;flex-wrap:wrap;gap:8px}
+.choices button {padding:0 14px}
+#pickers .choices [aria-pressed=true] {background:var(--ink);color:white;border-color:var(--ink)}
+.choices [aria-pressed=true]:before {content:"✓ ";color:var(--sun)}
+.stepper button:enabled:hover,.choices button:hover {background:var(--selected)}
+.demo-summary {background:var(--ink);color:white;border-radius:14px;padding:14px 16px;margin-top:18px}
+.demo-summary strong {color:var(--sun)}
+.sr-only {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+@media print {
+  #pickers h3 {margin:17px 0 8px}
+  #pickers td {padding:7px 9px}
+  #pickers .options,#pickers #places {display:block;max-height:none;overflow:visible}
+  #places [role=option]:nth-child(n+5),#no-city {display:none!important}
+  #places [role=option]:nth-child(-n+4) {display:flex}
+  section {padding:36px 44px 30px}
+  header {margin-bottom:24px}
+  #explore h3 {margin:15px 0 8px}
+  #explore .stays h3 {margin:0}
+  #explore .stays {padding:14px;margin-top:14px}
+  #explore .stays img {aspect-ratio:1.7}
+  #explore .tint {padding:12px 14px}
+  #explore td {padding:6px 9px}
+  #palette .swatch i {height:51px}
+  #palette th, #palette td, #controls th, #controls td {padding:6px 9px}
+  #controls h3,#palette h3,#booking h3 {margin:17px 0 9px}
+  #controls .gap,#controls .note {margin-top:12px}
+  #controls .tint,#booking .box,#support .tint {padding:13px 15px}
+  #controls .small,#controls small {line-height:1.32}
+  #booking,#support,#validation {font-size:14.5px;line-height:1.39}
+  #booking td,#validation td,#support td {padding:7px 9px}
+  #validation li {margin-bottom:6px}
+  #validation .tint {padding:12px}
+}
+@page {size:A4;margin:0}
+@media print {
+  * {print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  section {margin:0;break-after:page;box-shadow:none}
+  section:last-child {break-after:auto}
+}
+@media screen and (max-width:759px) {
+  section {margin:0 0 12px;padding:24px 18px;min-height:auto}
+  h1 {font-size:38px}h2 {font-size:30px}
+  .two,.three {grid-template-columns:1fr}
+  nav,.four {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row {flex-wrap:wrap}.intro {padding:22px 14px 30px;background-image:linear-gradient(90deg,#102D3Cef,#102D3C70),url('../public/travel/peaks.jpg')}
+  .intro strong {font-size:28px}
+  .services {margin:-14px 5px 0;gap:2px;padding:4px}
+  #overview .services button {flex-direction:column;gap:4px;font-size:12px;min-height:68px;padding:4px}
+  #find-city .btn {padding:0 12px}
+  #find-city svg {display:none}
+  #find-city input {padding-left:8px}
+  th,td {overflow-wrap:anywhere;padding:8px 5px}table {font-size:13px}
+  header>span:last-child {text-align:right}code {font-size:12px}
+  .chip {white-space:normal} .route {min-width:60px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="mark" viewBox="0 0 40 40">
+<path d="M1 16 38 2 23 39l-6-16Z" fill="#00766C"/><path d="m17 23 21-21-25 19 3 12Z" fill="#102D3C"/>
+<path d="m16 33 6-6-5-4Z" fill="#FFCF56"/><path d="M17 23 38 2 14 21Z" fill="white"/>
+</symbol></defs></svg>
+<main>
+<section id="overview">
+<header><span class="brand"><svg width="28" height="28" aria-hidden="true"><use href="#mark"/></svg>WayPoint</span><span>Design guide &nbsp; / &nbsp; 17 Dec 2026</span></header>
+<div class="eyebrow">Phase E.5 &nbsp; / &nbsp; UI &amp; UX guide</div>
+<h1>Explore with WayPoint</h1>
+<p class="lead">Start with a city or pick a service. Each route leads to the same trip details, so travellers can change plans without starting over.</p>
+<div class="intro">
+<div class="eyebrow">Discover India</div>
+<strong>Where will you go next?</strong>
+<form id="find-city">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input id="discover" aria-label="City or airport code" list="catalogue" autocomplete="off" placeholder="City or airport code" required>
+<datalist id="catalogue"></datalist>
+<button class="btn">Explore</button>
+</form>
+</div>
+<div class="services" role="group" aria-label="Select a service">
+<button data-kind="flight" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 2 10l8 3 3 8Z M10 13 22 2"/></svg>Flights</button>
+<button data-kind="hotel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19V5m0 10h20v4m0-4v-5q0-2-2-2h-9v7"/><circle cx="6.5" cy="10" r="2"/></svg>Hotels</button>
+<button data-kind="cab" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 3-6h12l3 6v7H3Zm0 0h18M5 18v2m14-2v2M7 14h1m8 0h1"/></svg>Airport cabs</button>
+</div>
+<output id="plan" tabindex="-1">Try a city, service or offer to preview the next step.</output>
+<h3>Travel offers</h3>
+<div class="two offers">
+<button data-city="Jaipur" data-kind="hotel"><span>Stay in Jaipur<small>Breakfast included</small></span><b aria-hidden="true">↗</b></button>
+<button data-city="Goa" data-kind="flight"><span>Weekend in Goa<small>Nonstop flights</small></span><b aria-hidden="true">↗</b></button>
+</div>
+<h3>Popular destinations</h3>
+<div class="three cities">
+<button data-city="Goa"><img alt="" src="../public/travel/goa.jpg"><span>Goa</span><b aria-hidden="true">→</b></button>
+<button data-city="Jaipur"><img alt="" src="../public/travel/jaipur.jpg"><span>Jaipur</span><b aria-hidden="true">→</b></button>
+<button data-city="Srinagar"><img alt="" src="../public/travel/srinagar.jpg"><span>Srinagar</span><b aria-hidden="true">→</b></button>
+</div>
+<p class="small gap">Explore concept · Fictional inventory. The HTML preview shows the next search fields. Try the full destination picker on page 5.</p>
+<nav aria-label="Contents"><a href="#explore">02 Explore</a><a href="#palette">03 Colors</a><a href="#controls">04 Components</a><a href="#pickers">05 Dropdowns</a><a href="#booking">06 Booking</a><a href="#support">07 Support</a><a href="#speed">08 Speed</a><a href="#validation">09 Release checks</a></nav>
+<footer><span>WayPoint &nbsp; / &nbsp; Design direction</span><span>01 &nbsp; / &nbsp; 09</span></footer>
+</section>
+
+<section id="explore">
+<header><span class="brand"><svg width="28" height="28" aria-hidden="true"><use href="#mark"/></svg>WayPoint</span><span>Explore &nbsp; / &nbsp; Concept</span></header>
+<div class="eyebrow">02 &nbsp; / &nbsp; Discovery and comparison</div>
+<h2>From discovery to booking.</h2>
+<p class="lead">A destination opens three services. A service opens its own search form. Keep the chosen city, valid dates and party size on both paths.</p>
+<div class="stays">
+<div class="row"><h3>Stays in Goa</h3><small>20–22 Dec · 2 adults · Taxes included</small></div>
+<div class="three gap">
+<article>
+<img src="../public/travel/villa.jpg" alt="">
+<div class="row"><b>Palm House</b><span>★ 4.92</span></div>
+<small>Candolim · 83 reviews</small>
+<b>₹12,400</b> for 2 nights
+</article>
+<article>
+<img src="../public/travel/room.jpg" alt="">
+<div class="row"><b>Casa Sol</b><span>★ 4.81</span></div>
+<small>Panjim · 52 reviews</small>
+<b>₹8,900</b> for 2 nights
+</article>
+<article>
+<img src="../public/travel/resort.jpg" alt="">
+<div class="row"><b>Bay Retreat</b><span>★ 4.89</span></div>
+<small>Benaulim · 120 reviews</small>
+<b>₹10,600</b> for 2 nights
+</article>
+</div>
+</div>
+<p class="small" style="margin-top:8px">Fictional results · Show ratings, review counts and cancellation terms only when supplied.</p>
+<h3>Mobile search after submission</h3>
+<div class="two">
+<div class="summary">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<div><b>Goa · Hotels</b><small>20–22 Dec · 2 adults</small></div>
+</div>
+<p class="small">Tap to edit dates or guests in one column. Preserve the values and scroll position. Return focus to the summary on close.</p>
+</div>
+<h3>How WayPoint adapts Klook’s layout</h3>
+<table>
+<thead><tr><th>Reference</th><th>WayPoint interaction</th></tr></thead>
+<tbody>
+<tr><td><a href="https://www.klook.com/">Explore</a></td><td>Lead with city search and three services. Follow with offers and destination photos. Keep My trips, Saved, Payments and Help in the header or phone menu.</td></tr>
+<tr><td><a href="https://www.klook.com/hotels/">Hotels</a></td><td>Group destination, check-in, check-out and guests. Show cancellation terms beside the rate and a tax-inclusive total for the stay.</td></tr>
+<tr><td><a href="https://www.klook.com/airport-transfers/">Airport transfers</a></td><td>Show the airport city, pickup date, passengers and the fixed airport-to-centre route. For flights, ask for both cities and departure date.</td></tr>
+</tbody></table>
+<h3>Rules for the Explore feed</h3>
+<div class="two">
+<div class="tint"><b>Offers need a matching result</b><p class="small" style="margin-top:6px">Apply the city, service and advertised filter together. Hide expired or empty offers. Skip the entire row if none qualify.</p></div>
+<div class="tint"><b>One banner and three thumbnails</b><p class="small" style="margin-top:6px">On phones, stack the offers and load more photos on demand. Keep search solid white over the navy fallback. Skip blur and autoplay.</p></div>
+</div>
+<footer><span>References &nbsp; / &nbsp; <a href="https://www.klook.com/">Klook home</a> · <a href="https://www.klook.com/hotels/">Hotels</a> · <a href="https://www.klook.com/airport-transfers/">Transfers</a> &nbsp; / &nbsp; Photos from WayPoint’s travel library</span><span>02 &nbsp; / &nbsp; 09</span></footer>
+</section>
+<section id="palette">
+<header><span class="brand"><svg width="28" height="28" aria-hidden="true"><use href="#mark"/></svg>WayPoint</span><span>Visual system &nbsp; / &nbsp; Color</span></header>
+<div class="eyebrow">03 &nbsp; / &nbsp; Palette</div>
+<h2>Ocean teal, navy and sunshine.</h2>
+<p class="lead">Teal gives every search and booking button a consistent color across varied photos. Navy keeps prices legible. Use yellow sparingly to draw attention to offers.</p>
+<h3>Actions and selection</h3>
+<div class="four">
+<div class="swatch"><i style="--color:var(--primary)"></i><strong>Ocean teal</strong><code>#00766C</code><small>White text · 5.51:1</small></div>
+<div class="swatch"><i style="--color:var(--hover)"></i><strong>Hover</strong><code>#005F59</code><small>White text · 7.55:1</small></div>
+<div class="swatch"><i style="--color:var(--pressed)"></i><strong>Pressed</strong><code>#004942</code><small>White text · 10.34:1</small></div>
+<div class="swatch"><i style="--color:var(--link)"></i><strong>Link / focus</strong><code>#00635D</code><small>On white · 7.14:1</small></div>
+</div>
+<h3>Text and surfaces</h3>
+<div class="three">
+<div class="swatch"><i style="--color:var(--ink)"></i><strong>Ink · headings &amp; totals</strong><code>#102D3C</code><small>On white · 14.36:1</small></div>
+<div class="swatch"><i style="--color:var(--muted)"></i><strong>Muted · supporting text</strong><code>#526873</code><small>On white · 5.86:1</small></div>
+<div class="swatch"><i style="--color:var(--field)"></i><strong>Field edge · controls</strong><code>#70818B</code><small>On white · 4.04:1</small></div>
+<div class="swatch"><i style="--color:var(--surface)"></i><strong>Surface · cards</strong><code>#FFFFFF</code></div>
+<div class="swatch"><i style="--color:var(--canvas)"></i><strong>Canvas · sections</strong><code>#F3F8F9</code></div>
+<div class="swatch"><i style="--color:var(--sun)"></i><strong>Sun · offer highlights</strong><code>#FFCF56 · Navy text 9.78:1</code></div>
+</div>
+<h3>State labels</h3>
+<table class="colorpairs">
+<thead><tr><th>Preview</th><th>Text / background</th><th>Ratio</th><th>Also use for</th></tr></thead>
+<tbody>
+<tr><td><span class="chip good">✓ Confirmed</span></td><td><code>#086348 / #E4F7EF</code></td><td>6.53:1</td><td>Refund processed</td></tr>
+<tr><td><span class="chip wait">◷ Pending</span></td><td><code>#874A00 / #FFF3D6</code></td><td>6.33:1</td><td>Awaiting review</td></tr>
+<tr><td><span class="chip bad">! Payment failed</span></td><td><code>#B42335 / #FFEBEE</code></td><td>5.68:1</td><td>Urgent attention</td></tr>
+<tr><td><span class="chip">In support queue</span></td><td><code>#00635D / #E0F6F2</code></td><td>6.33:1</td><td>Selected filters</td></tr>
+</tbody></table>
+<p class="note"><b>Contrast rule.</b> Use at least 4.5:1 for normal text and 3:1 for large text and meaningful control boundaries. Use white text on teal and navy text on yellow. Keep fields opaque. Check photo captions against the brightest crop.</p>
+<footer><span>Reference &nbsp; / &nbsp; <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">WCAG text contrast</a> · <a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html">Non-text contrast</a></span><span>03 &nbsp; / &nbsp; 09</span></footer>
+</section>
+<section id="controls">
+<header><span class="brand"><svg width="28" height="28" aria-hidden="true"><use href="#mark"/></svg>WayPoint</span><span>Visual system &nbsp; / &nbsp; Elements</span></header>
+<div class="eyebrow">04 &nbsp; / &nbsp; Component specifications</div>
+<h2>Give each step one clear action.</h2>
+<p class="lead">Use one primary button per decision. Put alternatives beside it in lighter styles. Name the action and its consequence, especially before money changes hands.</p>
+<h3>Type scale</h3>
+<table>
+<thead><tr><th style="width:40%">Geist · local variable font</th><th>Mobile / desktop</th><th>Weight</th><th>Line height</th></tr></thead>
+<tbody>
+<tr><td style="font-size:28px;letter-spacing:-1px">Your next trip</td><td>28 / 36 px</td><td>700</td><td>1.15</td></tr>
+<tr><td style="font-size:22px">Flight details</td><td>22 / 26 px</td><td>650</td><td>1.25</td></tr>
+<tr><td style="font-size:18px">Skyline · SK 482</td><td>18 / 18 px</td><td>600</td><td>1.35</td></tr>
+<tr><td style="font:16px Arial,sans-serif">2 adults · Nonstop</td><td>16 / 16 px</td><td>400</td><td>1.5</td></tr>
+<tr><td style="font-size:14px">All times local</td><td>14 / 14 px</td><td>500</td><td>1.4</td></tr>
+</tbody></table>
+<p class="small" style="margin-top:7px">Use tabular numerals for fares. Wrap long names and translations. This guide uses offline system fonts.</p>
+<h3>Buttons and filters</h3>
+<div class="chips">
+<span class="btn">Review booking</span>
+<span class="btn" style="background:white;color:var(--link);border:1px solid var(--field)">Edit trip</span>
+<span class="btn" style="background:var(--canvas);color:var(--muted);border-color:var(--line)">Checking…</span>
+<span class="chip">✓ Nonstop</span>
+</div>
+<p class="small gap">Buttons are 48 px tall with 18 px horizontal padding and 12 px corners. Give icons and chips a 44 × 44 px hit area. Label 20 px Lucide icons for screen readers. Show progress and block repeat submissions.</p>
+<h3>Fields and focus</h3>
+<div class="two">
+<div><span class="label">Destination</span><div class="input focus">Goa (GOI)</div><p class="small gap">On white, use a 3 px deep teal ring with a 3 px gap. On navy, use a white ring.</p></div>
+<div><span class="label">Check-out date</span><div class="input" style="border:2px solid var(--error)">19 Dec 2026</div><p class="small" style="margin-top:10px;color:var(--error)">Choose a date after 20 Dec 2026.</p></div>
+</div>
+<p class="small gap">Keep labels visible. Link errors with aria-describedby and set aria-invalid. Focus the first error and preserve input.</p>
+<h3>Spacing, surfaces and motion</h3>
+<div class="two">
+<div class="tint"><b>4 · 8 · 12 · 16 · 24 · 32 · 48</b><p class="small" style="margin-top:5px">Use 8 px inside a control, 16 px between fields and 32 px between sections. Cards use 16 px corners and 16–24 px padding.</p></div>
+<div class="tint"><b>120–180 ms transitions</b><p class="small" style="margin-top:5px">Use shadows only on overlays. Animate opacity or movement only. Respect reduced motion. Never animate blur.</p></div>
+</div>
+<footer><span>Implementation &nbsp; / &nbsp; app/layout.tsx · app/travel.css · app/admin/lab.css</span><span>04 &nbsp; / &nbsp; 09</span></footer>
+</section>
+
+<section id="pickers">
+<header><span class="brand"><svg width="28" height="28" aria-hidden="true"><use href="#mark"/></svg>WayPoint</span><span>Visual system &nbsp; / &nbsp; Inputs</span></header>
+<div class="eyebrow">05 &nbsp; / &nbsp; Dropdowns and pickers</div>
+<h2>Find a city in a few keystrokes.</h2>
+<p class="lead">Try “BLR” or “Bengaluru” in the HTML guide. The check mark shows the saved city. The outline follows the keyboard as you browse.</p>
+<div class="two picker-demo">
+<div id="destination-picker">
+<label class="label" for="city">Flying to</label>
+<div class="city-entry">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input id="city" class="input" role="combobox" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-expanded="true" aria-controls="places" value="Goa (GOI)" placeholder="City or airport code">
+<button type="button" id="toggle-city" tabindex="-1" aria-label="Toggle destinations" aria-controls="places" aria-expanded="true"></button>
+</div>
+<div class="options">
+<div id="places" role="listbox" aria-label="Destinations">
+<div id="GOI" role="option" aria-selected="true"><small>GOI</small> Goa</div>
+<div id="BLR" role="option" aria-selected="false"><small>BLR</small> Bengaluru</div>
+<div id="BOM" role="option" aria-selected="false"><small>BOM</small> Mumbai</div>
+<div id="DEL" role="option" aria-selected="false"><small>DEL</small> Delhi</div>
+<div id="JAI" role="option" aria-selected="false"><small>JAI</small> Jaipur</div>
+<div id="COK" role="option" aria-selected="false"><small>COK</small> Kochi</div>
+<div id="UDR" role="option" aria-selected="false"><small>UDR</small> Udaipur</div>
+<div id="KUU" role="option" aria-selected="false"><small>KUU</small> Manali</div>
+<div id="AGR" role="option" aria-selected="false"><small>AGR</small> Agra</div>
+<div id="HYD" role="option" aria-selected="false"><small>HYD</small> Hyderabad</div>
+<div id="MAA" role="option" aria-selected="false"><small>MAA</small> Chennai</div>
+<div id="PNQ" role="option" aria-selected="false"><small>PNQ</small> Pune</div>
+<div id="CCU" role="option" aria-selected="false"><small>CCU</small> Kolkata</div>
+<div id="SXR" role="option" aria-selected="false"><small>SXR</small> Srinagar</div>
+<div id="VNS" role="option" aria-selected="false"><small>VNS</small> Varanasi</div>
+</div>
+<p id="no-city" hidden>No matches. Try a city or airport code, or clear the field to see all cities.</p>
+</div>
+<span id="matches" class="sr-only" role="status"></span>
+</div>
+<div>
+<div class="row">
+<div><b>Adults</b><br><small>1–9 per flight</small></div>
+<div class="stepper"><button type="button" aria-label="Remove one adult">−</button><b id="adults">2</b><button type="button" aria-label="Add one adult">+</button></div>
+</div>
+<label class="label gap" for="depart">Departure</label>
+<input class="input" type="date" id="depart" min="2026-12-17" value="2026-12-20" required>
+<label class="label gap" for="sort">Sort flights</label>
+<select class="input" id="sort"><option>Lowest price</option><option>Best rated</option><option>Earliest first</option></select>
+<span class="label gap" id="stops">Flight filter</span>
+<div class="choices" role="group" aria-labelledby="stops">
+<button type="button" aria-pressed="false">All flights</button>
+<button type="button" aria-pressed="true">Nonstop</button>
+<button type="button" aria-pressed="false">1 stop</button>
+</div>
+</div>
+</div>
+<div class="demo-summary"><strong>Preview &nbsp; </strong><output id="selection"></output></div>
+<h3>How the list should behave</h3>
+<table><tbody>
+<tr><td>Open and search</td><td>Show a white panel 10 px below the field, with 16 px corners and 56 px rows. Search the local catalogue by city or code. Announce the count. When empty, explain how to clear the search.</td></tr>
+<tr><td>Choose or cancel</td><td>Use ↑ and ↓ to browse and Enter to choose. Tap anywhere on a row to select it. Escape, Tab or a tap outside discards unconfirmed edits. Keep the field label visible.</td></tr>
+<tr><td>Phone layout</td><td>Open in place at full width. Limit the list to 40% of the viewport or 240 px, whichever is smaller. Keep the active choice in view above the keyboard. Allow text to wrap.</td></tr>
+</tbody></table>
+<h3>Use the simplest control for each choice</h3>
+<div class="two">
+<div class="tint"><b>Dates and travellers</b><p class="small" style="margin-top:5px">Use the device date picker. Allow checkout from the day after check-in. Disable the counter at 1 and at 9 for flights or 4 for hotels and cabs.</p></div>
+<div class="tint"><b>Filters, sorting and rooms</b><p class="small" style="margin-top:5px">Show short filters as chips. Keep the current choice visible. Use a labelled native select for sorting and room type. Show any price change beside it.</p></div>
+</div>
+<footer><span>Interactive example &nbsp; / &nbsp; Flight controls · Local data only</span><span>05 &nbsp; / &nbsp; 09</span></footer>
+</section>
+
+<section id="booking">
+<header><span class="brand"><svg width="28" height="28" aria-hidden="true"><use href="#mark"/></svg>WayPoint</span><span>Customer journey &nbsp; / &nbsp; Travel</span></header>
+<div class="eyebrow">06 &nbsp; / &nbsp; Search to checkout</div>
+<h2>Keep the total in view.</h2>
+<p class="lead">Carry the route, date, party and total through each step. Let people change one detail without rebuilding the search.</p>
+<h3>01 &nbsp; Explore and compare</h3>
+<div class="box">
+<div class="row"><b>Chennai → Goa</b><small>20 Dec 2026 · 2 adults · Economy</small></div>
+<div class="row divide">
+<div><span class="amount">09:30</span><br><small>MAA</small></div>
+<div class="route"><small>1 h 35 min</small></div>
+<div><span class="amount">11:05</span><br><small>GOI</small></div>
+<div style="text-align:right"><span class="amount">₹8,500</span><br><small>Total for 2</small></div>
+<span class="btn">View fare</span>
+</div>
+</div>
+<p class="small" style="margin-top:8px">Example result · All times local. Use the same columns and price basis throughout the list.</p>
+<table class="gap">
+<tbody>
+<tr><td>Flights</td><td>Lead with local departure, arrival, stops and duration. Show baggage and change rules before the traveller commits.</td></tr>
+<tr><td>Hotels</td><td>Show area, room type, occupancy and nights. Distinguish the nightly rate from the stay total. Load the map only on request.</td></tr>
+<tr><td>Airport cabs</td><td>Show airport, pickup point, time zone, passenger and bag capacity. Distinguish a scheduled pickup from a verified arrival estimate.</td></tr>
+</tbody></table>
+<h3>02 &nbsp; Review and pay · Phases F–G</h3>
+<div class="two">
+<div>
+<p><b>Before confirmation</b></p>
+<p>Show the traveller, terms, fees and quote expiry. Recheck availability. If the price changes, show the old and new totals and ask again.</p>
+<p><b>After submission</b></p>
+<p>Keep the request ID on retry. If the result is uncertain, offer <b>Check status</b>. Keep the simulation label visible until live payments launch.</p>
+</div>
+<div class="box">
+<div class="row"><b>Price summary</b><span class="chip">Simulation</span></div>
+<div class="row gap"><span>Fares · 2 adults</span><b>₹7,600</b></div>
+<div class="row"><span>Taxes and fees</span><b>₹900</b></div>
+<div class="row divide"><b>Total</b><span class="amount">₹8,500</span></div>
+<span class="btn gap" style="width:100%">Simulate payment · ₹8,500</span>
+</div>
+</div>
+<h3>03 &nbsp; My trips and payments</h3>
+<p>Show booking, payment and refund as separate records. Place the last update, reference number, receipt and <b>Ask WayPoint</b> beside the relevant record. Display only the signed-in traveller’s data.</p>
+<div class="tint row gap"><b>BK1001</b><span class="chip good">Payment received</span><span class="chip wait">Booking pending</span><b style="color:var(--link)">View status →</b></div>
+<footer><span>Implementation &nbsp; / &nbsp; app/portal.tsx · app/booking.tsx · app/account.tsx</span><span>06 &nbsp; / &nbsp; 09</span></footer>
+</section>
+
+<section id="support">
+<header><span class="brand"><svg width="28" height="28" aria-hidden="true"><use href="#mark"/></svg>WayPoint</span><span>Customer journey &nbsp; / &nbsp; Help</span></header>
+<div class="eyebrow">07 &nbsp; / &nbsp; Accounts and support</div>
+<h2>Tell people what happens next.</h2>
+<p class="lead">Every waiting, empty or error state needs an explanation and a useful next step. Preserve the traveller’s work through retries and handoffs.</p>
+<h3>Access and verification</h3>
+<div class="two">
+<div class="tint">
+<b>Local test inbox</b>
+<p class="small" style="margin-top:6px">“Your verification link is in the local inbox. No email goes to your personal inbox.”</p>
+<p style="color:var(--link)"><b>Open local inbox ↗</b></p>
+</div>
+<div class="tint">
+<b>Hosted email</b>
+<p class="small" style="margin-top:6px">“Check your email for a verification link. If you already verified your address, sign in.”</p>
+<p style="color:var(--link)"><b>Resend verification email</b></p>
+</div>
+</div>
+<p class="small gap">Keep sign-in, registration and recovery to one column, up to 420 px wide. Allow password managers and paste. Hide local inbox and test-provider controls outside local mode. A failed send needs a retry message.</p>
+<h3>Assistant and human handoff</h3>
+<div class="two">
+<div class="box">
+<div class="row"><b>WayPoint assistant</b><span class="chip">In queue</span></div>
+<div class="tint gap">Your ₹25,000 payment went through. Booking BK1001 is still pending.</div>
+<p class="small gap">The payments team has your case. You can leave this chat and return later.</p>
+<div class="divide"><b>Ticket TK10002</b> &nbsp; <small>View updates</small></div>
+</div>
+<div>
+<p><b>Keep the page usable</b></p>
+<p>Open chat on request. Use a side panel on desktop and a full-height sheet on phones. Keep the composer above the keyboard.</p>
+<p>Show one waiting update at 5 seconds. At 30 seconds, transfer unresolved work. Pause while waiting for user input. Confirm handoff only after the ticket is saved.</p>
+</div>
+</div>
+<h3>Staff queue and shared states</h3>
+<table>
+<tbody>
+<tr><td>Queue</td><td>Order by emergency, urgency and age. Show ticket, team and ownership. Use a list and detail pane on wide screens. Preserve list position on narrow screens.</td></tr>
+<tr><td>Human control</td><td>Show Claim, Reply and Resolve when allowed. Keep the bot silent until explicit return. Remove private content on sign-out or loss of access.</td></tr>
+<tr><td>Loading / empty</td><td>Reserve space for the first results. Keep search editable. If filters exclude every option, show “No matching trips” and a Reset filters action.</td></tr>
+<tr><td>Failure</td><td>Keep drafts and last verified values with a timestamp. Announce reconnects and failures once. Offer a safe retry or a person.</td></tr>
+</tbody></table>
+<footer><span>Implementation &nbsp; / &nbsp; app/login · app/assistant.tsx · app/queue.tsx · app/admin</span><span>07 &nbsp; / &nbsp; 09</span></footer>
+</section>
+
+<section id="speed">
+<header><span class="brand"><svg width="28" height="28" aria-hidden="true"><use href="#mark"/></svg>WayPoint</span><span>Performance &nbsp; / &nbsp; Hosting</span></header>
+<div class="eyebrow">08 &nbsp; / &nbsp; Loading budgets</div>
+<h2>Spend the first bytes on search.</h2>
+<p class="lead">The current Explore screen requests nine JPEGs before scrolling. Two of them, coast.jpg and kerala.jpg, weigh about 1.97 MiB together.</p>
+<div class="invert space">
+<div class="row"><b>Current first load · Explore</b><strong>2.79 MiB</strong></div>
+<div class="bars" aria-label="70.7 percent coast and Kerala, 22.5 percent other photos, 6.8 percent other resources"><span style="width:70.65%;background:#00766C"></span><span style="width:22.55%;background:#FFCF56"></span><span style="width:6.8%;background:#FFF"></span></div>
+<div class="row"><small>Coast + Kochi · 70.7%</small><small>Other photos · 22.5%</small><small>All else · 6.8%</small></div>
+</div>
+<p class="small gap">17 Dec 2026 · Existing local production build, offline demo, Chromium, three fresh 390 × 844 contexts at 2× density, 4 Mbps down, 1 Mbps up, 100 ms latency and 4× CPU slowdown. The hero was the largest element in every run. Paint times were 6.18, 6.14 and 6.14 seconds. No layout shift was observed before interaction.</p>
+<h3>Proposed cold-load limits</h3>
+<table>
+<thead><tr><th>Screen</th><th>Mobile total</th><th>Desktop total</th><th>Initial image policy</th></tr></thead>
+<tbody>
+<tr><td>Sign in</td><td>300 KiB</td><td>300 KiB</td><td>Logo only. Skip scenic photography.</td></tr>
+<tr><td>Explore</td><td>600 KiB</td><td>850 KiB</td><td>One hero, up to 3 mobile or 6 desktop thumbnails and avatar.</td></tr>
+<tr><td>Results</td><td>550 KiB</td><td>750 KiB</td><td>Visible property or vehicle photos only.</td></tr>
+<tr><td>Checkout / trips</td><td>450 KiB</td><td>550 KiB</td><td>Only the selected trip or visible thumbnails.</td></tr>
+<tr><td>Staff queue</td><td>400 KiB</td><td>450 KiB</td><td>Text and icons. Open one transcript on selection.</td></tr>
+</tbody></table>
+<p class="small gap">Measure compressed response bodies through network idle plus 800 ms, before scroll. Include prefetches and initial data. Count the first stream snapshot separately within the total and exclude ongoing updates. Caps apply to the whole page, including shared files.</p>
+<h3>How the mobile Explore budget adds up</h3>
+<div class="tint">
+<p><b>180 KiB</b> JavaScript &nbsp; + &nbsp; <b>24</b> CSS &nbsp; + &nbsp; <b>36</b> font &nbsp; + &nbsp; <b>40</b> HTML and data</p>
+<p><b>160 KiB</b> hero &nbsp; + &nbsp; <b>3 × 45</b> thumbnails &nbsp; + &nbsp; <b>15</b> avatar &nbsp; = &nbsp; <b>590 KiB</b></p>
+</div>
+<p class="small gap">The measured run used 154 KiB of JavaScript and 2,659 KiB of JPEGs. A 600 KiB cap calls for about 79% fewer bytes. Measure again after implementation.</p>
+<footer><span>Scope &nbsp; / &nbsp; Local measurements and proposed limits</span><span>08 &nbsp; / &nbsp; 09</span></footer>
+</section>
+
+<section id="validation">
+<header><span class="brand"><svg width="28" height="28" aria-hidden="true"><use href="#mark"/></svg>WayPoint</span><span>Performance &nbsp; / &nbsp; Acceptance</span></header>
+<div class="eyebrow">09 &nbsp; / &nbsp; Implementation order</div>
+<h2>Check the hosted experience.</h2>
+<p class="lead">Test on the production build and repeat on the deployed origin. Track real visits separately for mobile and desktop at the 75th percentile.</p>
+<div class="three space">
+<div class="tint"><b>Largest Contentful Paint</b><div class="metric">≤ 2.5 s</div><small>Main content visible</small></div>
+<div class="tint"><b>Interaction to Next Paint</b><div class="metric">≤ 200 ms</div><small>Response to input</small></div>
+<div class="tint"><b>Cumulative Layout Shift</b><div class="metric">≤ 0.10</div><small>Visual stability</small></div>
+</div>
+<h3>Implementation checklist</h3>
+<ol>
+<li><b>Resize the photos.</b> Replace large CSS backgrounds in the portal and results with responsive images. Start with WebP at widths of 480, 800, 1280 and 1920 px for banners and 320 or 640 px for cards. Match the sizes attribute to the grid. Reserve the aspect ratio.</li>
+<li><b>Load one hero early.</b> Use eager loading and high fetch priority for the first visible hero. Skip rotating banners and defer offscreen cards. Check network requests since native lazy loading can still fetch nearby images. Keep the search form usable with images blocked.</li>
+<li><b>Keep startup work small.</b> Keep the local Geist font, import only used icons and split chat, maps, staff tools and checkout from Explore. Start chat streaming on open. Keep the assistant and model calls off the search path.</li>
+<li><b>Reduce data transfer.</b> Explore currently requests account data and trips together. Request a small profile summary first, then paginated trips on demand. Cache versioned photos, fonts and static bundles at the edge. Bypass shared caches for private records, sessions and streams.</li>
+<li><b>Check the server.</b> Enable response compression for HTML, CSS, JS and JSON. Keep app and database in the same region. Track cold starts and database latency when the first byte exceeds the proposed 800 ms target. Disable proxy buffering for chat streams.</li>
+</ol>
+<h3>Release checks for each change</h3>
+<table>
+<tbody>
+<tr><td>Layout</td><td>Test at 320, 390, 768, 1024 and 1440 px and at 200% zoom. Stack fields below 760 px, allow two columns on tablets and cap the desktop layout at 1,240 px. Check the total and main action remain reachable.</td></tr>
+<tr><td>Interaction</td><td>Complete sign-in, search, checkout and handoff by keyboard. Check focus return, screen reader labels, reduced motion and transparency, errors and missing images.</td></tr>
+<tr><td>Speed</td><td>Repeat page 8 conditions five times with a cold cache and once warm. Save median paint time, bytes by type, layout shifts and slow interactions. Verify that browsing offers loads only the images needed for that view.</td></tr>
+</tbody></table>
+<p class="small gap">Use Chrome DevTools Network and Performance for lab checks. After launch, collect anonymized Web Vitals by screen and device. Exclude URLs, IDs and chat content. Report insufficient traffic as unknown.</p>
+<footer><span>Reference &nbsp; / &nbsp; <a href="https://web.dev/articles/vitals">Core Web Vitals</a> · <a href="https://nextjs.org/docs/app/api-reference/components/image">Next.js image guidance</a></span><span>09 &nbsp; / &nbsp; 09</span></footer>
+</section>
+</main>
+<script>
+const picker = document.querySelector('#destination-picker')
+const city = picker.querySelector('input')
+const toggle = picker.querySelector('button')
+const panel = picker.querySelector('.options')
+const options = [...picker.querySelectorAll('[role=option]')]
+const date = document.querySelector('#depart')
+const sort = document.querySelector('#sort')
+const [minus, plus] = document.querySelectorAll('.stepper button')
+const filters = document.querySelector('.choices')
+const nameOf = option => option.lastChild.textContent.trim()
+const destination = document.querySelector('#discover')
+const services = document.querySelectorAll('.services button')
+const plan = document.querySelector('#plan')
+const catalogue = document.querySelector('#catalogue')
+for (const place of options) catalogue.append(new Option(place.id, nameOf(place)))
+
+function explore(kind = document.querySelector('.services [aria-pressed=true]')?.dataset.kind, offer) {
+  const query = destination.value.trim().toLowerCase()
+  const match = options.find(place => [nameOf(place), place.id].some(value => value.toLowerCase() === query))
+  if (query && !match) {
+    destination.setCustomValidity('Choose a listed city or airport code, such as Goa or GOI.')
+    destination.reportValidity()
+    return
+  }
+  const name = match ? nameOf(match) : ''
+  destination.value = name
+  for (const service of services) service.setAttribute('aria-pressed', service.dataset.kind === kind)
+  const next = {
+    flight: 'From → ' + (name || 'To') + ' · Departure date · Travellers',
+    hotel: (name || 'Destination') + ' · Check-in · Check-out · Guests',
+    cab: (name || 'City') + ' airport → City centre · Pickup date · Travellers'
+  }
+  plan.textContent = (next[kind] || name + ' · Choose flights, hotels or an airport cab.') + (offer ? ' · ' + offer : '')
+  plan.focus()
+}
+
+destination.oninput = () => destination.setCustomValidity('')
+document.querySelector('#find-city').onsubmit = event => {
+  event.preventDefault()
+  explore()
+}
+for (const button of document.querySelectorAll('#overview [data-kind], #overview [data-city]')) {
+  button.onclick = () => {
+    if (button.dataset.city) {
+      destination.setCustomValidity('')
+      destination.value = button.dataset.city
+    }
+    explore(button.dataset.kind, button.querySelector('small')?.textContent)
+  }
+}
+
+let saved = options[0]
+let active
+let adults = 2
+
+function preview() {
+  minus.disabled = adults === 1
+  plus.disabled = adults === 9
+  document.querySelector('#adults').textContent = adults
+  const day = date.validity.valid
+    ? date.valueAsDate.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'})
+    : 'Choose a valid date'
+  const filter = filters.querySelector('[aria-pressed=true]').textContent
+  document.querySelector('#selection').textContent =
+    [nameOf(saved), day, adults + (adults === 1 ? ' adult' : ' adults'), filter, sort.value].join(' · ')
+}
+
+function highlight(option) {
+  active?.classList.remove('active')
+  active = option
+  if (!active) return city.removeAttribute('aria-activedescendant')
+  active.classList.add('active')
+  city.setAttribute('aria-activedescendant', active.id)
+  active.scrollIntoView({block:'nearest'})
+}
+
+function expand(open) {
+  panel.hidden = !open
+  for (const control of [city, toggle]) control.setAttribute('aria-expanded', open)
+  highlight(null)
+  if (!open) {
+    city.value = nameOf(saved) + ' (' + saved.id + ')'
+    document.querySelector('#matches').textContent = ''
+  }
+}
+
+function showCities(query = '') {
+  expand(true)
+  for (const option of options) option.hidden = !option.textContent.toLowerCase().includes(query.trim().toLowerCase())
+  const matches = options.filter(option => !option.hidden)
+  document.querySelector('#no-city').hidden = matches.length > 0
+  document.querySelector('#matches').textContent = matches.length
+    ? matches.length + (matches.length === 1 ? ' destination' : ' destinations')
+    : document.querySelector('#no-city').textContent
+  if (query) highlight(matches[0])
+  else saved.scrollIntoView({block:'nearest'})
+}
+
+function choose(option) {
+  saved.setAttribute('aria-selected', false)
+  saved = option
+  saved.setAttribute('aria-selected', true)
+  expand(false)
+  city.focus({preventScroll:true})
+  city.select()
+  preview()
+}
+
+city.addEventListener('focus', () => city.select())
+city.addEventListener('click', () => {
+  if (panel.hidden) showCities()
+  if (city.value === nameOf(saved) + ' (' + saved.id + ')') city.select()
+})
+city.addEventListener('input', () => showCities(city.value))
+city.addEventListener('keydown', event => {
+  if (event.isComposing) return
+  if (event.key === 'Escape' && !panel.hidden) {
+    event.preventDefault()
+    expand(false)
+    city.select()
+  } else if (event.key === 'Enter' && active) {
+    event.preventDefault()
+    choose(active)
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault()
+    if (panel.hidden) showCities()
+    const visible = options.filter(option => !option.hidden)
+    const next = visible.indexOf(active || saved) + (event.key === 'ArrowDown' ? 1 : -1)
+    highlight(visible[Math.max(0, Math.min(visible.length - 1, next))])
+  }
+})
+toggle.addEventListener('click', () => {
+  city.focus({preventScroll:true})
+  if (panel.hidden) showCities()
+  else expand(false)
+})
+panel.addEventListener('click', event => {
+  const option = event.target.closest('[role=option]')
+  if (option) choose(option)
+})
+picker.addEventListener('keydown', event => {
+  if (event.key === 'Tab') expand(false)
+})
+document.addEventListener('click', event => {
+  if (event.target.closest('a[href="#pickers"]')) showCities()
+  else if (!panel.hidden && !picker.contains(event.target)) expand(false)
+})
+minus.onclick = () => { adults--; preview() }
+plus.onclick = () => { adults++; preview() }
+filters.onclick = event => {
+  if (event.target.tagName !== 'BUTTON') return
+  for (const choice of filters.children) choice.setAttribute('aria-pressed', choice === event.target)
+  preview()
+}
+date.oninput = sort.onchange = preview
+preview()
+</script>
+</body>
+</html>

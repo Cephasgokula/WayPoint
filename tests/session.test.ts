@@ -16,8 +16,8 @@ it("restores chat, run, owner, operator replies and open tickets from disk", asy
     const id = createChat(db, "charge");
     await send(db, id, "request", scenarios.charge[1]);
     const ticket = snapshot(db, id).tickets[0].id;
-    operate(db, id, ticket, "claim");
-    operate(db, id, ticket, "reply", "I'll look into it.", "op");
+    await operate(db, id, ticket, "claim");
+    await operate(db, id, ticket, "reply", "I'll look into it.", "op");
     const before = snapshot(db, id);
     db.close();
     db = openDB(path);
@@ -29,11 +29,11 @@ it("restores chat, run, owner, operator replies and open tickets from disk", asy
     expect(before.messages.at(-1)?.body).toBe("I'll look into it.");
     const other = createChat(db, "fast");
     expect(snapshot(db, other)).toMatchObject({ messages: [], tickets: [{ id: ticket, status: "open" }] });
-    expect(operate(db, other, ticket, "resolve")).toBe(false);
-    operate(db, id, ticket, "resolve");
+    expect(await operate(db, other, ticket, "resolve")).toBe(false);
+    await operate(db, id, ticket, "resolve");
     await send(db, id, "request2", "Check my booking BK1002");
     expect(snapshot(db, id).messages.at(-1)?.role).toBe("customer");
-    expect(operate(db, id, ticket, "reopen")).toBe(true);
+    expect(await operate(db, id, ticket, "reopen")).toBe(true);
   } finally {
     db.close();
     rmSync(dir, { recursive: true });

@@ -1,6 +1,9 @@
+import type { Backend } from "./backend";
 import { answer, composeReply } from "./answers";
 import { contextualize, readMemory, remember, type TravelContext } from "./context";
-import { type DB, getChat, transaction } from "./db";
+import type { Pool } from "pg";
+import type { DB, Chat } from "./db";
+import { one, rows, chatTransaction, type Store } from "./sql";
 import { addMessage } from "./operator";
 import { classify, classifyOnline, ids, type Issue, missing, resume, routes, type Usage, usage, shouldClassifyOnline } from "./routing";
 import { type Handoff, type Priority, registry, type ToolName } from "./tools";
@@ -12,7 +15,7 @@ export type Trace = {
   decision: string; reason: string; reply: string; usage: Usage; waited: boolean; duration: number;
 };
 export type Run = { id: number; outcome: Outcome; started: number; trace: Trace };
-type Options = { context?: TravelContext; waitMs?: number; timeoutMs?: number; delayMs?: number; notify?: () => void };
+type Options = { backend?: Backend; context?: TravelContext; waitMs?: number; timeoutMs?: number; delayMs?: number; notify?: () => void };
 const activeTurns = new Map<string, AbortController>();
 const waitMessage = "I’m still checking this for you.";
 const handoffPlan = ["createSupportTicket", "escalateToHuman"];
@@ -42,55 +45,53 @@ function makeTrace(issues: Issue[], tokens: Usage): Trace {
     reply: "", usage: tokens, waited: false, duration: 0 };
 }
 
-export async function send(db: DB, chatId: string, requestId: string, message: string, options: Options = {}) {
+export async function send(db: DB | Pool, chatId: string, requestId: string, message: string, options: Options = {}) {
   const started = Date.now();
-  const memory = readMemory(db, chatId);
   const context = options.context;
   const local = classify(message);
-  const resolve = (issues: Issue[]) => contextualize(issues, message, memory, context);
   const notify = options.notify ?? (() => {});
   const online = shouldClassifyOnline(local);
-  const initial = transaction(db, () => {
-    const chat = getChat(db, chatId);
+  const initial = await chatTransaction(db, chatId, async db => {
+    const chat = await one(db, "SELECT * FROM chats WHERE id=?", chatId) as Chat;
     if (!chat) throw new Error("Chat not found");
-    if (db.prepare("SELECT id FROM messages WHERE chat=? AND requestId=?").get(chatId, requestId)) return;
+    if (await one(db, "SELECT id FROM messages WHERE chat=? AND requestId=?", chatId, requestId)) return;
+    const memory = await readMemory(db, chatId);
     const previous: Issue[] = JSON.parse(chat.issues);
-    const issues = resume(previous, resolve(local), message);
+    const issues = resume(previous, contextualize(local, message, memory, context), message);
     const trace = makeTrace(issues, usage("offline"));
-    const active = db.prepare("SELECT id,trace FROM runs WHERE chat=? AND outcome='running'").get(chatId);
+    const active = await one(db, "SELECT id,trace FROM runs WHERE chat=? AND outcome='running'", chatId);
     if (active) {
       if (!["emergency", "human"].includes(local[0].intent)) throw new Error("Turn in progress");
       const interrupted: Trace = JSON.parse(String(active.trace));
       trace.intents = unique([...trace.intents, ...interrupted.intents]);
       interrupted.decision = "Superseded by immediate handoff";
-      db.prepare("UPDATE runs SET outcome='superseded',trace=? WHERE id=?").run(JSON.stringify(interrupted), active.id);
+      await rows(db, "UPDATE runs SET outcome='superseded',trace=? WHERE id=?", JSON.stringify(interrupted), active.id);
     }
-    addMessage(db, chatId, "customer", message, requestId);
+    await addMessage(db, chatId, "customer", message, requestId);
     const forwarded = chat.owner !== "BOT";
     if (forwarded) {
       if (trace.priority !== "emergency" && /\burgent\b|asap/i.test(message)) trace.priority = "urgent";
       trace.missing = [];
       trace.plan = ["Forward to support"];
       trace.decision = "Forwarded silently";
-      db.prepare(`UPDATE tickets SET priority=CASE WHEN priority='emergency' OR ?='normal' THEN priority ELSE ? END,
-        updated=? WHERE rowid=(SELECT max(rowid) FROM tickets WHERE chat=?)`).run(trace.priority, trace.priority, started, chatId);
+      await rows(db, `UPDATE tickets SET priority=CASE WHEN priority='emergency' OR ?='normal' THEN priority ELSE ? END,
+        updated=? WHERE rowid=(SELECT max(rowid) FROM tickets WHERE chat=?)`, trace.priority, trace.priority, started, chatId);
     } else if (online) {
       trace.plan = ["Classify request"];
       trace.decision = "Classifying";
     }
-    const row = db.prepare("INSERT INTO runs(chat,requestId,started,outcome,trace) VALUES(?,?,?,?,?)")
-      .run(chatId, requestId, started, forwarded ? "forwarded" : "running", JSON.stringify(trace));
-    return { chat, previous, issues, trace, runId: Number(row.lastInsertRowid), forwarded };
+    const row = await one(db, "INSERT INTO runs(chat,requestId,started,outcome,trace) VALUES(?,?,?,?,?) RETURNING id", chatId, requestId, started, forwarded ? "forwarded" : "running", JSON.stringify(trace));
+    return { chat, memory, previous, issues, trace, runId: Number(row.id), forwarded };
   });
   notify();
   if (!initial || initial.forwarded) return;
-  const { chat, previous, runId } = initial;
+  const { chat, memory, previous, runId } = initial;
   let { trace, issues } = initial;
-  const isActive = () => !!db.prepare(`SELECT 1 FROM runs JOIN chats ON chats.id=runs.chat
-    WHERE runs.id=? AND outcome='running' AND owner='BOT'`).get(runId);
-  function save(outcome: Outcome = "running") {
+  const isActive = async (db: Store) => !!(await one(db, `SELECT 1 FROM runs JOIN chats ON chats.id=runs.chat
+    WHERE runs.id=? AND outcome='running' AND owner='BOT'`, runId));
+  async function save(outcome: Outcome = "running", store: Store = db) {
     trace.duration = Date.now() - started;
-    db.prepare("UPDATE runs SET outcome=?,trace=? WHERE id=?").run(outcome, JSON.stringify(trace), runId);
+    await rows(store, "UPDATE runs SET outcome=?,trace=? WHERE id=? AND outcome='running'", outcome, JSON.stringify(trace), runId);
   }
   activeTurns.get(chatId)?.abort();
   const controller = new AbortController();
@@ -99,38 +100,38 @@ export async function send(db: DB, chatId: string, requestId: string, message: s
     if (activeTurns.get(chatId) === controller) activeTurns.delete(chatId);
     controller.abort();
   }
-  function finish(outcome: Outcome, reply: string, decision: string, pending: Issue[] = []) {
+  async function finish(db: Store, outcome: Outcome, reply: string, decision: string, pending: Issue[] = []) {
     trace.reply = reply;
     trace.decision = decision;
-    if (reply) addMessage(db, chatId, "bot", reply);
-    db.prepare("UPDATE chats SET issues=? WHERE id=?").run(JSON.stringify(pending), chatId);
-    save(outcome);
+    if (reply) await addMessage(db, chatId, "bot", reply);
+    await rows(db, "UPDATE chats SET issues=? WHERE id=?", JSON.stringify(pending), chatId);
+    await save(outcome, db);
   }
   const facts = () => issues.flatMap(i => i.facts ?? []);
   let composed = "";
   const prefix = () => facts().length ? facts().join(" ") + " " : "";
 
-  function complete(reason = "", reply = "", pending = false) {
+  async function complete(reason = "", reply = "", pending = false) {
     stop();
-    if (!isActive()) return;
+    if (!await isActive(db)) return;
     if (reason) {
       trace.reason = reason;
       trace.plan = [...trace.events.map(e => e.tool), ...handoffPlan];
       trace.decision = "Transferring";
-      save();
+      await save();
       notify();
     }
     try {
-      transaction(db, () => {
-        if (!isActive()) return;
+      await chatTransaction(db, chatId, async db => {
+        if (!await isActive(db)) return;
         if (!reason) {
-          remember(db, chatId, memory, issues);
-          finish(pending ? "waiting" : "answered", composed || (prefix() + reply).trim(), pending ? "Awaiting customer" : "Answered", pending ? issues : []);
+          await remember(db, chatId, memory, issues);
+          await finish(db, pending ? "waiting" : "answered", composed || (prefix() + reply).trim(), pending ? "Awaiting customer" : "Answered", pending ? issues : []);
           return;
         }
         const prior = context && (ids(message).find(id => id.startsWith("BK")) ?? context.bookingId ?? memory.booking);
         const known = prior && trace.intents.some(i => ["action", "human", "emergency"].includes(i)) &&
-          db.prepare("SELECT 1 FROM bookings WHERE id=? AND customer=?").get(prior, chat.customer);
+          await one(db, "SELECT 1 FROM bookings WHERE id=? AND customer=?", prior, chat.customer);
         const args: Handoff = {
           issues: trace.intents, priority: trace.priority, team: teamFor(trace.intents),
           summary: {
@@ -141,54 +142,55 @@ export async function send(db: DB, chatId: string, requestId: string, message: s
         };
         const ctx = { db, chatId, write: true };
         let at = Date.now();
-        const created = registry.createSupportTicket.execute(ctx, args);
+        const created = await registry.createSupportTicket.execute(ctx, args);
         trace.events.push({ tool: "createSupportTicket", args: { ...args, summary: "[redacted]" },
           result: created.ok ? { ticketId: mask(created.data.ticketId) } : created, duration: Date.now() - at });
         if (!created.ok) throw new Error();
         const { ticketId } = created.data;
         const simulate = chat.scenario === "writeFailure" &&
-          !db.prepare("SELECT 1 FROM runs WHERE chat=? AND outcome='error'").get(chatId);
+          !await one(db, "SELECT 1 FROM runs WHERE chat=? AND outcome='error'", chatId);
         at = Date.now();
-        const transfer = registry.escalateToHuman.execute({ ...ctx, failure: simulate ? "FAILED" : undefined }, { ticketId, reason });
+        const transfer = await registry.escalateToHuman.execute({ ...ctx, failure: simulate ? "FAILED" : undefined }, { ticketId, reason });
         trace.events.push({ tool: "escalateToHuman", args: { ticketId: mask(ticketId), reason },
           result: transfer, duration: Date.now() - at });
         if (!transfer.ok) throw new Error();
-        finish("transferred", prefix() + `I’ve sent this to ${args.team === "support" ? "support" : "the " + args.team + " team"}. Your ticket is ${ticketId}.`, "Queued for support");
+        await finish(db, "transferred", prefix() + `I’ve sent this to ${args.team === "support" ? "support" : "the " + args.team + " team"}. Your ticket is ${ticketId}.`, "Queued for support");
       });
     } catch {
       // Rollback removes both ownership changes and any uncommitted acknowledgment.
       trace.reply = "";
       trace.decision = "Could not save. Please retry.";
-      if (isActive()) save("error");
+      if (await isActive(db)) await save("error");
     }
     notify();
   }
   const timeoutMs = options.timeoutMs ?? 30000;
+  let deadlineWork: Promise<void> | undefined;
   function timedOut() {
     if (Date.now() - started < timeoutMs) return false;
-    complete("Processing deadline reached");
+    deadlineWork ??= complete("Processing deadline reached");
     return true;
   }
   const direct = trace.intents.find(i => ["human", "emergency", "action"].includes(i));
   if (direct) {
-    complete(direct === "emergency" ? "Emergency assistance" : direct === "action" ? "Requested booking or payment action" : "Customer requested a person");
+    await complete(direct === "emergency" ? "Emergency assistance" : direct === "action" ? "Requested booking or payment action" : "Customer requested a person");
     return;
   }
   if (trace.intents.includes("blocked")) {
-    complete("", "I can only check travel details for this session.");
+    await complete("", "I can only check travel details for this session.");
     return;
   }
 
-  const waitTimer = setTimeout(() => {
-    transaction(db, () => {
-      if (!isActive() || trace.waited) return;
+  const waitTimer = setTimeout(async () => {
+    await chatTransaction(db, chatId, async db => {
+      if (!await isActive(db) || trace.waited) return;
       trace.waited = true;
-      addMessage(db, chatId, "bot", waitMessage);
-      save();
+      await addMessage(db, chatId, "bot", waitMessage);
+      await save("running", db);
     });
     notify();
   }, Math.max(0, (options.waitMs ?? 5000) - (Date.now() - started)));
-  const deadline = setTimeout(() => complete("Processing deadline reached"), Math.max(0, timeoutMs - (Date.now() - started)));
+  const deadline = setTimeout(() => { deadlineWork ??= complete("Processing deadline reached"); }, Math.max(0, timeoutMs - (Date.now() - started)));
 
   controller.signal.addEventListener("abort", () => {
     clearTimeout(waitTimer);
@@ -198,10 +200,10 @@ export async function send(db: DB, chatId: string, requestId: string, message: s
   try {
     if (online) {
       const result = await classifyOnline(message, previous, local, controller.signal);
-      if (!isActive() || timedOut()) return;
-      issues = resume(previous, resolve(result.issues), message);
+      if (!await isActive(db) || timedOut()) return;
+      issues = resume(previous, contextualize(result.issues, message, memory, context), message);
       trace = { ...makeTrace(issues, result.tokens), waited: trace.waited };
-      save();
+      await save();
       notify();
     }
     if (issues.some(i => missing(i) && i.asked)) return complete("Repeated ambiguity");
@@ -212,7 +214,7 @@ export async function send(db: DB, chatId: string, requestId: string, message: s
         controller.signal.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
       });
     }
-    if (!isActive() || timedOut()) return;
+    if (!await isActive(db) || timedOut()) return;
     let reason = "";
     let invalid = false;
     for (const issue of issues) {
@@ -226,7 +228,7 @@ export async function send(db: DB, chatId: string, requestId: string, message: s
           tool === "searchPolicies" ? { query: message } :
           tool === "getTicketStatus" ? { ticketId: issue.id } : { bookingId: issue.id };
         const at = Date.now();
-        const result = registry[tool].execute({ db, chatId, failure: chat.scenario === "failure" ? "FAILED" : undefined }, args);
+        const result = await registry[tool].execute({ db, chatId, backend: options.backend, failure: chat.scenario === "failure" ? "FAILED" : undefined }, args);
         const privateMiss = !["searchPolicies", "getOfferDetails", "listTrips"].includes(tool) && !result.ok && ["NOT_FOUND", "FORBIDDEN"].includes(result.code);
         trace.events.push({ tool, duration: Date.now() - at,
           args: issue.id ? { [Object.keys(args)[0]]: mask(issue.id) } : tool === "searchPolicies" ? { query: "[redacted]" } : args,
@@ -236,7 +238,7 @@ export async function send(db: DB, chatId: string, requestId: string, message: s
         if (!result.ok) {
           if (privateMiss && issue.id && result.code === "NOT_FOUND" &&
               ["stay", "flight", "pickup"].includes(issue.intent) &&
-              db.prepare("SELECT 1 FROM bookings WHERE id=? AND customer=?").get(issue.id, chat.customer)) {
+              await one(db, "SELECT 1 FROM bookings WHERE id=? AND customer=?", issue.id, chat.customer)) {
             results.push(`I couldn’t find a ${issue.intent} linked to this booking.`);
           } else if (privateMiss) {
             if (issue.correction) reason = "Could not verify after correction";
@@ -263,7 +265,7 @@ export async function send(db: DB, chatId: string, requestId: string, message: s
         if ("scheduled" in d && ["unreachable", "cancelled"].includes(d.state)) reason = "Pickup unavailable";
       }
       if (results.length) { issue.facts = results; issue.checks = [...checks]; }
-      save();
+      await save();
       notify();
     }
     if (timedOut()) return;
@@ -274,17 +276,18 @@ export async function send(db: DB, chatId: string, requestId: string, message: s
       const prompt = trace.missing.includes("clarification") ? "Could you describe what you need help with?" :
         "Please send your " + trace.missing.join(" and ") + ".";
       trace.plan = [...trace.events.map(e => e.tool), "Ask for " + trace.missing.join(" and ")];
-      complete("", (invalid ? "I couldn’t verify that ID. " : "") + prompt, true);
+      await complete("", (invalid ? "I couldn’t verify that ID. " : "") + prompt, true);
     } else {
       if (context && facts().length && !trace.intents.includes("ticket")) {
         const response = await composeReply(facts(), trace.usage, trace.intents, message, controller.signal);
-        if (!isActive() || timedOut()) return;
+        if (!await isActive(db) || timedOut()) return;
         composed = response.reply;
         trace.usage = response.tokens;
       }
-      complete();
+      await complete();
     }
   } finally {
     stop();
+    await deadlineWork;
   }
 }

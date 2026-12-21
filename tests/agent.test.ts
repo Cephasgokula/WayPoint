@@ -190,8 +190,8 @@ it("prioritizes an emergency during an active turn even if control returns", asy
   expect(trace().intents).toEqual(["emergency", "flight"]);
   expect(trace().events.map(e => e.tool)).toEqual(writes);
   const id = String(tickets()[0].id);
-  operate(db, chat, id, "claim");
-  operate(db, chat, id, "return");
+  await operate(db, chat, id, "claim");
+  await operate(db, chat, id, "return");
   await vi.advanceTimersByTimeAsync(31000);
   await first;
   expect(messages()).toHaveLength(3);
@@ -215,19 +215,19 @@ it("forwards silently through claim, reply, resolve and reopen until explicit re
   const id = String(tickets()[0].id);
   await say("Emergency, need urgent help!");
   expect(tickets()[0].priority).toBe("emergency");
-  expect(operate(db, chat, id, "reply", "Hi", "op1")).toBe(false);
-  expect(operate(db, chat, id, "claim")).toBe(true);
-  expect(operate(db, chat, id, "reply", "Hi", "op1")).toBe(true);
-  expect(operate(db, chat, id, "reply", "Hi", "op1")).toBe(true);
+  expect(await operate(db, chat, id, "reply", "Hi", "op1")).toBe(false);
+  expect(await operate(db, chat, id, "claim")).toBe(true);
+  expect(await operate(db, chat, id, "reply", "Hi", "op1")).toBe(true);
+  expect(await operate(db, chat, id, "reply", "Hi", "op1")).toBe(true);
   for (const op of ["resolve", "reopen"] as const) {
-    expect(operate(db, chat, id, op)).toBe(true);
+    expect(await operate(db, chat, id, op)).toBe(true);
     await say("Check booking BK1002");
     expect(owner()).toBe("HUMAN");
     expect(trace().events).toEqual([]);
     expect(trace().reply).toBe("");
   }
   expect(messages().map(m => m.role)).toEqual(["customer", "bot", "customer", "support", "customer", "customer"]);
-  expect(operate(db, chat, id, "return")).toBe(true);
+  expect(await operate(db, chat, id, "return")).toBe(true);
   await say("Check booking BK1002");
   expect(trace().reply).toContain("confirmed");
   await say("Speak to a person");
@@ -293,4 +293,35 @@ it("uses configurable deadlines and cancels fast turns", async () => {
   await turn;
   expect(trace()).toMatchObject({ duration: 100, waited: true });
   expect(owner()).toBe("QUEUE");
+});
+
+it.each(["fast", "multiple"] as const)("routes %s issues to the configured Groq model", async scenario => {
+  vi.stubEnv("AGENT_MODE", "groq");
+  vi.stubEnv("GROQ_API_KEY", "test-groq-key");
+  const mock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => {
+    const intents = scenario === "fast" ? ["booking"] : ["flight", "refund"];
+    const content = JSON.stringify({ issues: intents.map(intent => ({ intent, id: "BK1002" })) });
+    return Response.json({ choices: [{ message: { content } }], usage: { prompt_tokens: 20, completion_tokens: 12 } });
+  });
+  vi.stubGlobal("fetch", mock);
+  await start(scenario);
+  expect(trace().usage.source).toBe("groq");
+  const [url, init] = mock.mock.calls[0];
+  expect(url).toBe("https://api.groq.com/openai/v1/chat/completions");
+  expect(JSON.parse(String(init.body))).toMatchObject({
+    model: scenario === "fast" ? "openai/gpt-oss-20b" : "openai/gpt-oss-120b",
+    response_format: { json_schema: { strict: true } },
+  });
+  expect(init.body).not.toContain("test-groq-key");
+});
+
+it.each([429, 503, 200])("keeps verified booking facts on Groq failure (%i)", async status => {
+  vi.stubEnv("AGENT_MODE", "groq");
+  vi.stubEnv("GROQ_API_KEY", "test-groq-key");
+  const mock = vi.fn(async () => Response.json({ choices: [] }, { status }));
+  vi.stubGlobal("fetch", mock);
+  await start("fast");
+  expect(mock).toHaveBeenCalledTimes(1);
+  expect(trace().usage.source).toBe("fallback");
+  expect(trace().reply).toContain("Booking confirmed");
 });

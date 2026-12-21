@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 const url = "http://localhost/api/travel";
-const state = (admin = false): Promise<TravelData> => GET(new Request(url + (admin ? "?admin=1" : ""))).json();
+const state = async (admin = false): Promise<TravelData> => (await GET(new Request(url + (admin ? "?admin=1" : "")))).json();
 function post(body: object, admin = false) {
   return POST(new Request(url + (admin ? "?admin=1" : ""), {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -69,8 +69,8 @@ it.each([
   expect((await state(true)).adminTrips).toHaveLength(51);
   const db = shared.travelStore!;
   const ctx = { db, chatId: createChat(db, "fast") };
-  expect(registry[tool].execute(ctx, { bookingId: id }).ok).toBe(true);
-  expect(registry.getPaymentStatus.execute(ctx, { bookingId: id })).toMatchObject({
+  expect((await registry[tool].execute(ctx, { bookingId: id })).ok).toBe(true);
+  expect(await registry.getPaymentStatus.execute(ctx, { bookingId: id })).toMatchObject({
     ok: true, data: { amount, currency: "INR", status: "charged" },
   });
 });
@@ -92,9 +92,9 @@ it("updates payment, booking and refund records together in the admin simulator"
   for (const [payment, expected] of [["pending", "pending"], ["charged", "confirmed"], ["refunded", "cancelled"]]) {
     expect((await post({ ...status, payment }, true)).ok).toBe(true);
     expect((await state()).trips[0]).toMatchObject({ id, payment, status: expected });
-    expect(registry.getBookingDetails.execute(ctx, { bookingId: id })).toMatchObject({ ok: true, data: { status: expected } });
+    expect(await registry.getBookingDetails.execute(ctx, { bookingId: id })).toMatchObject({ ok: true, data: { status: expected } });
   }
-  expect(registry.getRefundStatus.execute(ctx, { bookingId: id })).toMatchObject({ ok: true, data: { state: "processed" } });
+  expect(await registry.getRefundStatus.execute(ctx, { bookingId: id })).toMatchObject({ ok: true, data: { state: "processed" } });
 });
 
 it.each([{ amount: 1 }, { customer: "C9001" }, { date: "2020-01-01" }, { date: "2040-02-31" },

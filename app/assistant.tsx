@@ -3,15 +3,17 @@ import { MessageSquarePlus, SendHorizontal, Sparkles, X } from "lucide-react";
 import type { CustomerSnapshot } from "../lib/session";
 import type { TravelContext } from "../lib/context";
 
-const key = "waypoint.portal.chat";
+
 async function post(data: object) {
   const response = await fetch("/api/lab", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data) });
+  if (response.status === 429) throw new Error("Retry in one minute.");
   if (!response.ok) throw new Error();
   return response.json();
 }
 
-export function Assistant({ close, page, bookingId, offerId }: TravelContext & { close: () => void }) {
+export function Assistant({ user, close, page, bookingId, offerId }: TravelContext & { user?: string; close: () => void }) {
+  const key = "waypoint.portal.chat" + (user ? "." + user : "");
   const [state, setState] = useState<CustomerSnapshot>();
   const [draft, setDraft] = useState("");
   const [version, setVersion] = useState(0);
@@ -35,7 +37,7 @@ export function Assistant({ close, page, bookingId, offerId }: TravelContext & {
     }
     connect().catch(() => setError("Unable to connect. Start a new chat to retry."));
     return () => { closed = true; stream?.close(); };
-  }, [version]);
+  }, [version, key]);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [state?.messages.length, state?.pending]);
@@ -54,8 +56,8 @@ export function Assistant({ close, page, bookingId, offerId }: TravelContext & {
     try {
       await post({ action: "send", message, chatId: state.chat.id, requestId: crypto.randomUUID(),
         context: { page, bookingId, offerId } });
-    } catch {
-      setError("Could not send. Please retry in a moment.");
+    } catch (e) {
+      setError(e instanceof Error && e.message || "Could not send. Please retry in a moment.");
       setDraft(message);
     }
   }
@@ -63,10 +65,10 @@ export function Assistant({ close, page, bookingId, offerId }: TravelContext & {
     <header>
       <span><Sparkles/></span>
       <div><h3>Waypoint assistant</h3>
-        <small>{!state ? "Connecting…" : owner === "QUEUE" ? "In support queue" : owner === "HUMAN" ? "Human support" : "Travel support · Demo"}</small>
+        <small>{!state ? "Connecting…" : owner === "QUEUE" ? "In support queue" : owner === "HUMAN" ? "Human support" : "Travel support · Simulation"}</small>
       </div>
       <button aria-label="New chat" title="New chat" onClick={reset}><MessageSquarePlus/></button>
-      <button aria-label="Close assistant" onClick={close}><X/></button>
+      <button autoFocus aria-label="Close assistant" onClick={close}><X/></button>
     </header>
     <div className="messages" ref={log} role="log">
       <p>Hi! I can check your trips, payments and travel options. What can I help with?</p>

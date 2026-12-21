@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeft, Check, ChevronRight, CircleCheck, Clock, CreditCard, Info, Plus, Sparkles, X } from "lucide-react";
 import { today, type Profile, type Trip } from "../lib/catalog";
-import { displayDate, imageUrl, money, photos, postTravel, useTravel } from "./travel";
+import { displayDate, money, photos, postTravel, useTravel } from "./travel";
 
 function destination(t: Trip) {
   return t.kind === "hotel" ? t.city : t.kind === "cab" ? t.city + " airport pickup" : t.from + " → " + t.city;
@@ -30,7 +31,7 @@ export function History({ trips, payments }: { trips: Trip[]; payments: boolean 
     {!list.length && <div className="empty panel"><p>No matching records.</p><a className="cta" href="#explore">Explore trips</a></div>}
     {list.map(t => <a className="panel result record" key={t.id} href={(payments ? "#payments/" : "#trips/") + t.id}>
       {payments ? <span className="service"><CreditCard/></span> :
-        <div className="thumbnail" style={{ backgroundImage: imageUrl(photos[t.city] || "room") }}/>}
+        <Image className="thumbnail" src={"/travel/" + (photos[t.city] || "room") + ".jpg"} alt="" width={720} height={360} sizes="116px"/>}
       <div className="product"><small>{t.id} · {displayDate(t.date)}</small><h3>{destination(t)}</h3><p>{t.name}</p></div>
       <Status value={payments ? t.payment : t.status}/>
       <strong>{money(t.amount)}</strong>
@@ -39,7 +40,7 @@ export function History({ trips, payments }: { trips: Trip[]; payments: boolean 
   </section>;
 }
 
-export function Reservation({ trip: t, payments, ask }: { trip: Trip; payments: boolean; ask: () => void }) {
+export function Reservation({ trip: t, payments, ask, download }: { download: boolean; trip: Trip; payments: boolean; ask: () => void }) {
   const confirmed = t.status === "confirmed";
   const Icon = confirmed ? CircleCheck : t.status === "pending" ? Clock : Info;
   return <section className="container page">
@@ -47,7 +48,7 @@ export function Reservation({ trip: t, payments, ask }: { trip: Trip; payments: 
     <h1>{payments ? "Payment details" : "Booking " + t.status}</h1>
     <div className="split">
       <div className="panel content">
-        <div className="hotelCover" style={{ backgroundImage: imageUrl(photos[t.city] || "room") }}/>
+        <Image className="hotelCover" src={"/travel/" + (photos[t.city] || "room") + ".jpg"} alt="" width={720} height={360} sizes="(max-width: 760px) 92vw, 50vw"/>
         <div className="spread"><h2>{destination(t)}</h2><Status value={t.status}/></div>
         <p>{t.name} · {t.id}</p>
         <hr/>
@@ -63,6 +64,7 @@ export function Reservation({ trip: t, payments, ask }: { trip: Trip; payments: 
         <div className="spread"><span>Refund</span><b>{t.refund}</b></div>
         <div className="spread total"><b>Total (INR)</b><b>{money(t.amount)}</b></div>
         <p className="note"><Icon/>This is a simulated reservation.</p>
+        {payments && download && <a href={"/api/travel?receipt=" + t.id} className="textButton">Download receipt</a>}
         <a href={payments ? "#trips/" + t.id : "#payments/" + t.id} className="cta wide">{payments ? "View trip" : "View payment"}</a>
       </aside>
     </div>

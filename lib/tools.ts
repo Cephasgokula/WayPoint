@@ -1,7 +1,9 @@
+import type { Backend } from "./backend";
 import { z } from "zod";
 import { products, today } from "./catalog";
-import { trips } from "./travel";
-import { type Chat, type DB, getChat } from "./db";
+import { listTrips } from "./records";
+import { one, rows, type Store } from "./sql";
+import { type Chat } from "./db";
 
 const text = z.string().trim().min(1);
 export const bookingId = z.string().regex(/^BK\d{4,12}$/);
@@ -24,8 +26,8 @@ const handoff = z.strictObject({
 export type Handoff = z.infer<typeof handoff>;
 const codes = ["INVALID", "NOT_FOUND", "FORBIDDEN", "TIMEOUT", "FAILED"] as const;
 type Code = typeof codes[number];
-type Context = { db: DB; chatId: string; write?: boolean; failure?: "FAILED" | "TIMEOUT" };
-type Session = { db: DB; chat: Chat };
+type Context = { db: Store; backend?: Backend; chatId: string; write?: boolean; failure?: "FAILED" | "TIMEOUT" };
+type Session = { db: Store; chat: Chat; backend?: Backend };
 type Result<T> = { ok: true; data: T } | { ok: false; code: Code };
 
 function tool<I extends z.ZodType, O extends z.ZodType>(
@@ -35,15 +37,15 @@ function tool<I extends z.ZodType, O extends z.ZodType>(
 ) {
   return {
     purpose, use, avoid, input, output, example, permission, sideEffects, errors: codes,
-    execute(ctx: Context, args: unknown): Result<z.output<O>> {
+    async execute(ctx: Context, args: unknown): Promise<Result<z.output<O>>> {
       const parsed = input.safeParse(args);
       if (!parsed.success) return { ok: false, code: "INVALID" };
       try {
-        const chat = getChat(ctx.db, ctx.chatId);
+        const chat = await one(ctx.db, "SELECT * FROM chats WHERE id=?", ctx.chatId) as Chat | undefined;
         if (!chat || chat.owner !== "BOT" || (permission === "handoff" && !ctx.write))
           return { ok: false, code: "FORBIDDEN" };
         if (ctx.failure) return { ok: false, code: ctx.failure };
-        const value = run({ db: ctx.db, chat }, parsed.data);
+        const value = await run({ db: ctx.db, chat, backend: ctx.backend }, parsed.data);
         if (value === undefined) return { ok: false, code: "NOT_FOUND" };
         if (value === "FORBIDDEN") return { ok: false, code: value };
         return { ok: true, data: output.parse(value) };
@@ -56,8 +58,11 @@ function tool<I extends z.ZodType, O extends z.ZodType>(
 
 function lookup<O extends z.ZodType>(field: string, purpose: string, use: string, avoid: string, schema: O) {
   return tool(purpose, use, avoid, booking, schema, { bookingId: "BK1002" },
-    ({ db, chat }, { bookingId }) => {
-      const row = db.prepare("SELECT customer, details FROM bookings WHERE id=?").get(bookingId);
+    async ({ db, chat, backend }, { bookingId }) => {
+      if (backend) return backend.read(`chats/${chat.id}/bookings/${bookingId}/${field}`);
+      const row = "prepare" in db
+        ? await one(db, "SELECT customer,details FROM bookings WHERE id=?", bookingId)
+        : await one(db, "SELECT customer,details FROM booking_records WHERE id=? AND customer=?", bookingId, chat.customer);
       if (!row) return;
       if (row.customer !== chat.customer) return "FORBIDDEN";
       const data = JSON.parse(String(row.details))[field];
@@ -74,9 +79,9 @@ export const registry = {
   listTrips: tool("List this traveller’s bookings", "Upcoming trips and booking history", "Other travellers",
     z.strictObject({ scope: z.enum(["upcoming", "all"]) }),
     z.strictObject({ trips: z.array(z.strictObject({ id: bookingId, kind: text, name: text, city: text, date, status: text })) }),
-    { scope: "upcoming" }, ({ db, chat }, { scope }) => {
+    { scope: "upcoming" }, async ({ db, chat }, { scope }) => {
       const day = today();
-      return { trips: trips(db, chat.customer)
+      return { trips: (await listTrips(db, chat.customer))
         .filter(t => scope === "all" || t.status === "confirmed" && t.date >= day)
         .sort((a,b) => a.date.localeCompare(b.date))
         .map(({ id, kind, name, city, date, status }) => ({ id, kind, name, city, date, status })) };
@@ -109,12 +114,15 @@ export const registry = {
       .refine(stops => stops.every((s, i) => !i || s.date >= stops[i - 1].date)) })),
   searchPolicies: tool("Find a mock policy", "General FAQ", "Booking-specific promises",
     z.strictObject({ query: text.max(1000) }), z.strictObject({ id: text, policy: text }), { query: "baggage" },
-    ({ db }, { query }) => db.prepare("SELECT id,policy FROM policies WHERE instr(lower(?), keyword) > 0 ORDER BY id LIMIT 1").get(query),
+    ({ db }, { query }) => one(db, "SELECT id,policy FROM policies WHERE lower(?) LIKE '%' || keyword || '%' ORDER BY id LIMIT 1", query),
     "public"),
   getTicketStatus: tool("Read public support update", "Complaint tracking", "Internal notes", ticket,
     z.strictObject({ status: z.enum(["open", "resolved"]), publicUpdate: text }), { ticketId: "TK1001" },
-    ({ db, chat }, { ticketId }) => {
-      const row = db.prepare("SELECT customer,status,publicUpdate FROM tickets WHERE id=?").get(ticketId);
+    async ({ db, chat }, { ticketId }) => {
+      const row = "prepare" in db
+        ? await one(db, "SELECT customer,status,publicUpdate FROM tickets WHERE id=?", ticketId)
+        : await one(db, `SELECT customer,status,publicUpdate AS "publicUpdate" FROM tickets WHERE id=? AND customer=?`,
+          ticketId, chat.customer);
       if (!row) return;
       if (row.customer !== chat.customer) return "FORBIDDEN";
       return { status: row.status, publicUpdate: row.publicUpdate };
@@ -123,25 +131,27 @@ export const registry = {
     handoff, ticket, {
       issues: ["payment"], priority: "normal", team: "payments",
       summary: { verifiedIds: ["BK1001"], checks: ["getPaymentStatus"], facts: ["charged"], pendingAction: "Review payment" },
-    }, ({ db, chat }, args) => {
-      const previous = db.prepare("SELECT id FROM tickets WHERE chat=? AND status='open'").get(chat.id);
-      const id = previous?.id ?? "TK" + (10000 + Number(db.prepare("SELECT MAX(rowid) AS n FROM tickets").get()?.n ?? 0));
+    }, async ({ db, chat }, args) => {
+      const previous = await one(db, "SELECT id FROM tickets WHERE chat=? AND status='open'", chat.id);
+      const id = previous?.id ?? "TK" + ("prepare" in db
+        ? 10000 + Number((await one(db, "SELECT MAX(rowid) AS n FROM tickets"))?.n ?? 0)
+        : (await one(db, "SELECT nextval('ticket_number') AS n")).n);
       const summary = { ...args.summary, transcript: "/?chat=" + chat.id };
-      db.prepare(`INSERT INTO tickets(id,chat,customer,publicUpdate,issues,priority,team,summary,updated)
+      await rows(db, `INSERT INTO tickets(id,chat,customer,publicUpdate,issues,priority,team,summary,updated)
         VALUES(?,?,?,'Waiting for a specialist.',?,?,?,?,?)
         ON CONFLICT(id) DO UPDATE SET issues=excluded.issues, priority=excluded.priority,
-        team=excluded.team,summary=excluded.summary,updated=excluded.updated`).run(
+        team=excluded.team,summary=excluded.summary,updated=excluded.updated WHERE tickets.chat=excluded.chat`,
         id, chat.id, chat.customer, JSON.stringify(args.issues), args.priority, args.team, JSON.stringify(summary), Date.now());
       return { ticketId: id };
     }, "handoff", "Create or refresh the chat's open ticket"),
   escalateToHuman: tool("Transfer chat ownership", "After ticket creation", "Missing or unrelated ticket",
     ticket.extend({ reason: text }), z.strictObject({ owner: z.literal("QUEUE") }),
-    { ticketId: "TK10002", reason: "Review payment" }, ({ db, chat }, args) => {
-      const row = db.prepare("SELECT chat,customer,status FROM tickets WHERE id=?").get(args.ticketId);
+    { ticketId: "TK10002", reason: "Review payment" }, async ({ db, chat }, args) => {
+      const row = await one(db, "SELECT chat,customer,status FROM tickets WHERE id=?", args.ticketId);
       if (!row) return;
       if (row.chat !== chat.id || row.customer !== chat.customer || row.status !== "open") return "FORBIDDEN";
-      db.prepare("UPDATE tickets SET reason=? WHERE id=?").run(args.reason, args.ticketId);
-      db.prepare("UPDATE chats SET owner='QUEUE' WHERE id=?").run(chat.id);
+      await rows(db, "UPDATE tickets SET reason=? WHERE id=?", args.reason, args.ticketId);
+      await rows(db, "UPDATE chats SET owner='QUEUE' WHERE id=?", chat.id);
       return { owner: "QUEUE" };
     }, "handoff", "Set owner to QUEUE and record reason"),
 };

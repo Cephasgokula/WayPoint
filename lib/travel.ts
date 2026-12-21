@@ -22,7 +22,7 @@ export const travelAction = z.discriminatedUnion("action", [
     payment: z.enum(["charged", "pending", "failed", "refunded"]) }),
 ]);
 type Checkout = z.infer<typeof checkout>;
-type Action = z.infer<typeof travelAction>;
+export type Action = z.infer<typeof travelAction>;
 
 
 // The support tools read these same fields. Only include services actually purchased.
@@ -46,7 +46,7 @@ function detailsFor(item: Product, input: Checkout) {
     driver: item.kind === "cab" ? { scheduled: timestamp, state: status === "confirmed" ? "scheduled" : status } : undefined,
   };
 }
-type Details = ReturnType<typeof detailsFor>;
+export type Details = ReturnType<typeof detailsFor>;
 
 const names = ["Aarav Sharma", "Riya Rao", "Tara Singh", "Rohan Das", "Nidhi Dev",
   "Sam Roy", "Maya Jain", "Vir Shah", "Reva Sen", "Kavi Raj"];
@@ -94,6 +94,10 @@ export function seedTravel(db: DB) {
 export function trips(db: DB, owner: string | null = customer): Trip[] {
   const rows = db.prepare("SELECT id,details FROM bookings WHERE (? IS NULL OR customer=?) ORDER BY rowid DESC")
     .all(owner, owner);
+  return mapTrips(rows);
+}
+
+export function mapTrips(rows: Record<string, unknown>[]): Trip[] {
   return rows.map(row => {
     const d: Details = JSON.parse(String(row.details));
     const id = String(row.id);
@@ -144,14 +148,20 @@ export function applyAction(db: DB, input: Action) {
     }
     const previous = db.prepare("SELECT booking FROM checkouts WHERE customer=? AND request=?").get(customer, input.requestId);
     if (previous) return { id: String(previous.booking) };
-    const item = products.find(p => p.id === input.productId);
-    if (!item || input.date < today() || (item.kind !== "flight" && input.people > 4)) return;
-    if (item.kind === "hotel" && (input.city !== item.city || input.end <= input.date)) return;
-    if (item.kind === "flight" && (!cities.includes(input.from) || input.city === input.from)) return;
-    if (item.kind === "cab" && !input.from) return;
+    const details = checkoutDetails(input);
+    if (!details) return;
     const id = "BK" + (1 + Number(db.prepare("SELECT max(CAST(substr(id,3) AS INTEGER)) AS n FROM bookings").get()!.n));
-    db.prepare("INSERT INTO bookings VALUES(?,?,?)").run(id, customer, JSON.stringify(detailsFor(item, input)));
+    db.prepare("INSERT INTO bookings VALUES(?,?,?)").run(id, customer, JSON.stringify(details));
     db.prepare("INSERT INTO checkouts VALUES(?,?,?)").run(customer, input.requestId, id);
     return { id };
   });
+}
+
+export function checkoutDetails(input: Checkout) {
+  const item = products.find(p => p.id === input.productId);
+  if (!item || input.date < today() || (item.kind !== "flight" && input.people > 4)) return;
+  if (item.kind === "hotel" && (input.city !== item.city || input.end <= input.date)) return;
+  if (item.kind === "flight" && (!cities.includes(input.from) || input.city === input.from)) return;
+  if (item.kind === "cab" && !input.from) return;
+  return detailsFor(item, input);
 }

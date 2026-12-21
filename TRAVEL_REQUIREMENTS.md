@@ -2,7 +2,7 @@
 
 ## Overview
 
-A traveller can discover, book and track a trip, then ask the assistant about the same records. A tester can reproduce failed payments and support handoffs without contacting a supplier. This extends [the agent specification](PROJECT_REQUIREMENTS.md). The local demo uses one signed-in traveller, INR and fictional inventory. Admin access is for local testing only.
+A traveller can discover, book and track a trip, then ask the assistant about the same records. A tester can reproduce failed payments and support handoffs without contacting a supplier. This extends [the agent specification](AGENT_REQUIREMENTS.md). The local demo uses one signed-in traveller, INR and fictional inventory. Admin access is for local testing only.
 
 ## Implementation tasks and acceptance criteria
 
